@@ -4,6 +4,8 @@ import { MoveList, Telemetry } from './Telemetry';
 import { sideToMove } from './fen';
 import { resultText, SEARCH_TIME_MS, useChessGame } from './useChessGame';
 
+const INTRO = 'Engine compiled from C++ to WebAssembly, running in your browser. Classical evaluation.';
+
 /** The Chess tab: a game against the WebAssembly engine. Loaded only when the tab opens. */
 export default function ChessPanel() {
   const chess = useChessGame();
@@ -39,11 +41,13 @@ export default function ChessPanel() {
   const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
   const canRestart = engine.status === 'failed';
 
+  // --board: the board's width. From lg it is the left column; at md (stacked) it caps the
+  // board so the status line and the first telemetry card stay in view. Phones stay full width.
   return (
     <div className={`sm:col-span-12 grid min-w-0 gap-5 ${compact
-      ? '[--board:min(32rem,calc(100dvh-30.5rem))] xl:[--board:min(32rem,calc(100dvh-32.5rem))]'
-      : '[--board:min(32rem,calc(100dvh-24.5rem))] xl:[--board:min(32rem,calc(100dvh-26.5rem))]'} lg:grid-cols-[var(--board)_minmax(0,1fr)]`}>
-      <div className="grid min-w-0 content-start gap-2">
+      ? '[--board:min(32rem,calc(100dvh-30.5rem))] md:max-lg:[--board:max(18rem,min(28rem,calc(100dvh-37rem)))] xl:[--board:min(32rem,calc(100dvh-32.5rem))]'
+      : '[--board:min(32rem,calc(100dvh-24.5rem))] md:max-lg:[--board:max(18rem,min(28rem,calc(100dvh-31rem)))] xl:[--board:min(32rem,calc(100dvh-26.5rem))]'} lg:grid-cols-[var(--board)_minmax(0,1fr)]`}>
+      <div className="grid min-w-0 content-start gap-2 md:max-lg:max-w-[var(--board)]">
         <Board position={position} orientation={chess.orientation} lastMove={lastMove} interactive={yourTurn} onMove={chess.play} />
         <div className="grid gap-1 text-[#1f3c5c]">
           <p className="m-0 text-lg font-bold leading-tight">{status}</p>
@@ -65,11 +69,11 @@ export default function ChessPanel() {
           <span key={problem ? `problem-${problem.headline}` : chess.announcement.count}>{problem?.headline ?? chess.announcement.text}</span>
         </p>
       </div>
-      <div className="grid min-w-0 content-start gap-3">
-        <p className="m-0 text-sm leading-relaxed text-[#1f3c5c]">
-          Engine compiled from C++ to WebAssembly, running in your browser. Classical evaluation.
-        </p>
-        <Telemetry line={chess.line} thinking={engine.status === 'thinking'} />
+      {/* Stretches to the board's height from lg; the move list takes whatever is left */}
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
+        <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
+        <Telemetry line={chess.line} thinking={engine.status === 'thinking'} note="C++ → WASM · classical eval" />
         <MoveList startFen={game.startFen} history={game.history} />
         <Controls
           disabled={controlsDisabled}

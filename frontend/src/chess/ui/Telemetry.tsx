@@ -15,7 +15,7 @@ const formatTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms 
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
 
 /** The engine's latest completed depth. */
-export function Telemetry({ line, thinking }: { line: (SearchLine & { bestMoveSan?: string }) | null; thinking: boolean }) {
+export function Telemetry({ line, thinking, note }: { line: (SearchLine & { bestMoveSan?: string }) | null; thinking: boolean; note?: string }) {
   const rows: [string, string][] = line
     ? [
         ['Depth', String(line.depth)],
@@ -28,15 +28,20 @@ export function Telemetry({ line, thinking }: { line: (SearchLine & { bestMoveSa
     : [];
   return (
     <section aria-label="Engine search" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3">
-      <p className={`${LABEL} mb-2`} title="Scores are from White's point of view">{thinking ? 'Engine thinking…' : 'Last search'}<span className="sr-only"> (scores from White's point of view)</span></p>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`} title="Scores are from White's point of view">{thinking ? 'Engine thinking…' : 'Last search'}<span className="sr-only"> (scores from White's point of view)</span></p>
+        {/* Visual only: the full sentence is in the page for screen readers */}
+        {note && <span aria-hidden="true" className="hidden min-w-0 truncate text-xs text-[#4b5563] lg:inline">{note}</span>}
+      </div>
       {rows.length === 0 ? (
         <p className="m-0 text-sm text-[#4b5563]">No search yet.</p>
       ) : (
-        <dl className="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 font-mono tabular-nums">
+        // One row from lg; an extreme value wraps to a second row instead of overlapping
+        <dl className="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 font-mono tabular-nums lg:flex lg:flex-wrap lg:justify-start lg:gap-x-4 lg:gap-y-2">
           {rows.map(([label, value]) => (
-            <div key={label} className="min-w-0">
+            <div key={label} className="min-w-0 lg:min-w-max">
               <dt className="whitespace-nowrap text-xs uppercase tracking-[0.04em] text-[#4b5563]">{label}</dt>
-              <dd className="m-0 text-sm font-bold text-[#1f3c5c]">{value}</dd>
+              <dd className="m-0 text-sm font-bold text-[#1f3c5c] lg:whitespace-nowrap">{value}</dd>
             </div>
           ))}
         </dl>
@@ -52,14 +57,16 @@ export function MoveList({ startFen, history }: { startFen: string; history: Pla
   const cells = blackFirst ? [null, ...history] : history;
   const rows = Array.from({ length: Math.ceil(cells.length / 2) }, (_, i) => cells.slice(i * 2, i * 2 + 2));
   return (
-    <section aria-label="Moves" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3">
+    // From lg the list has no height of its own (h-0 + grow): it fills the space the board
+    // leaves beside it and scrolls, instead of making the column taller than the board.
+    <section aria-label="Moves" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3 lg:flex lg:grow lg:flex-col">
       <p className={`${LABEL} mb-2`}>Moves</p>
       {history.length === 0 ? (
-        <p className="m-0 min-h-16 text-sm text-[#4b5563]">No moves yet.</p>
+        <p className="m-0 min-h-16 text-sm text-[#4b5563] lg:min-h-10">No moves yet.</p>
       ) : (
-        <ol className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar">
+        <ol className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar lg:h-0 lg:min-h-10 lg:grow">
           {rows.map(([white, black], i) => (
-            <li key={i} className="grid grid-cols-[3rem_1fr_1fr] gap-2 text-[#1f3c5c]">
+            <li key={i} className="grid grid-cols-[2.5rem_5rem_5rem] gap-2 text-[#1f3c5c]">
               <span className="text-[#4b5563]">{first + i}.</span>
               <span>{white ? white.san : '…'}</span>
               <span>{black?.san ?? ''}</span>
