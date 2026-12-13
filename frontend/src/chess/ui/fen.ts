@@ -30,14 +30,16 @@ const isPieceType = (value: string): value is PieceType => PIECE_TYPES.includes(
 export function parseBoard(fen: string): BoardSquares {
   const squares: BoardSquares = Array.from({ length: 64 }, () => null);
   const ranks = fen.split(' ')[0]?.split('/') ?? [];
-  ranks.forEach((row, i) => {
+  // Junk is skipped and nothing lands past file h or rank 8, so the array stays 64 long
+  ranks.slice(0, 8).forEach((row, i) => {
     let file = 0;
     for (const char of row) {
+      if (file >= 8) break;
       const lower = char.toLowerCase();
       if (isPieceType(lower)) {
         squares[(7 - i) * 8 + file] = { colour: char === lower ? 'b' : 'w', type: lower };
         file += 1;
-      } else {
+      } else if (/^[1-8]$/.test(char)) {
         file += Number(char);
       }
     }
@@ -51,6 +53,7 @@ export function looksLikeFen(fen: string): boolean {
   const ranks = board.split('/');
   const rankOk = (rank: string) =>
     /^[pnbrqkPNBRQK1-8]+$/.test(rank) &&
+    !/\d\d/.test(rank) &&
     [...rank].reduce((files, c) => files + (/\d/.test(c) ? Number(c) : 1), 0) === 8;
   return (
     ranks.length === 8 &&

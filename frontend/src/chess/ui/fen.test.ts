@@ -39,10 +39,32 @@ describe('parseBoard', () => {
     expect(board.filter((p) => p !== null)).toHaveLength(4);
   });
 
-  it.each(['', 'hello world', 'xyz/abc'])('returns 64 empty squares for junk %j', (fen) => {
+  it.each(['', 'hello world', 'xyz/acd', 'x9z/-.!', '99999999/9'])('returns 64 empty squares for junk %j', (fen) => {
     const board = parseBoard(fen);
     expect(board).toHaveLength(64);
+    expect(Object.keys(board)).toHaveLength(64);
     expect(board.every((p) => p === null)).toBe(true);
+  });
+
+  it('keeps piece letters found among junk on the board, not under a stray key', () => {
+    const board = parseBoard('xyz/abc'); // The b is a black bishop on a7
+    expect(Object.keys(board)).toHaveLength(64);
+    expect(board[squareIndex('a7')]).toEqual({ colour: 'b', type: 'b' });
+    expect(board.filter((p) => p !== null)).toHaveLength(1);
+  });
+
+  it('skips junk characters between pieces', () => {
+    const board = parseBoard('4k3/8/8/8/8/8/8/R?x3K3 w - - 0 1');
+    expect(board[squareIndex('a1')]).toEqual({ colour: 'w', type: 'r' });
+    expect(board[squareIndex('e1')]).toEqual({ colour: 'w', type: 'k' });
+  });
+
+  it('never writes past file h or rank 8', () => {
+    const board = parseBoard('rnbqkbnrQQQQ/8/8/8/8/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1');
+    expect(board).toHaveLength(64);
+    expect(Object.keys(board)).toHaveLength(64);
+    expect(board[squareIndex('h8')]).toEqual({ colour: 'b', type: 'r' });
+    expect(board.filter((p) => p !== null)).toHaveLength(8); // Ranks 9 and up are ignored
   });
 });
 
@@ -88,6 +110,8 @@ describe('looksLikeFen', () => {
     'not a fen at all',
     'rnbqkbnr/pppppppp/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', // 7 ranks
     'rnbqkbnr/pppppppp/9/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', // bad digit
+    '44/8/8/8/8/8/8/4K3 w - - 0 1', // adjacent digits
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQK11R w KQkq - 0 1', // adjacent digits
     'rnbqkbnr/ppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', // 7 files
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR x KQkq - 0 1', // side
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w qk - 0 1', // castling order

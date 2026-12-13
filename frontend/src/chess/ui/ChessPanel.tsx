@@ -7,7 +7,10 @@ import { sideToMove } from './fen';
 import { pgnResult, playerNames, toPgn } from './pgn';
 import { resultText, SEARCH_TIME_MS, useChessGame } from './useChessGame';
 
-const INTRO = 'Engine compiled from C++ to WebAssembly, running in your browser. Classical evaluation.';
+const INTRO =
+  'chess-nn-eval, compiled from C++ to WebAssembly and running in a worker in your browser: iterative-deepening ' +
+  'alpha-beta search with a transposition table and a classical material and piece-square evaluation. ' +
+  'The neural evaluator is not used here while it is retrained.';
 
 interface ChessPanelProps {
   benchRequested?: boolean; // Open the benchmark and focus it
