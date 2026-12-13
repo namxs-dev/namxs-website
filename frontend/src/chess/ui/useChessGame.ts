@@ -6,6 +6,7 @@ import { START_FEN } from '../protocol';
 import type { Position, SearchLine } from '../protocol';
 import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
+import { paceDelay } from './pace';
 
 export const SEARCH_TIME_MS = 3000;
 export const DEFAULT_DEPTH = 5;
@@ -75,6 +76,8 @@ export function useChessGame() {
   const gameRef = useRef(game); // Read by async steps, which outlive their render
   const generation = useRef(0); // Bumped by every new game, so work for an older one is dropped
   const busyToken = useRef<number | null>(null);
+  const [engineTurnToken, setEngineTurnToken] = useState<number | null>(null); // Game whose engine turn is running
+  const pacing = useRef<{ timer: number; resolve: () => void } | null>(null);
 
   const setGame = (next: Game) => {
     gameRef.current = next;
@@ -108,6 +111,33 @@ export function useChessGame() {
     }
   };
 
+  const endEngineTurn = (token: number) => setEngineTurnToken((t) => (t === token ? null : t));
+
+  /** Waits `ms`, or less if stopPacing cuts it short. */
+  const pace = (ms: number) =>
+    new Promise<void>((resolve) => {
+      if (ms <= 0) return resolve();
+      const timer = window.setTimeout(() => {
+        if (pacing.current?.timer === timer) pacing.current = null;
+        resolve();
+      }, ms);
+      pacing.current = { timer, resolve };
+    });
+
+  const stopPacing = () => {
+    const pending = pacing.current;
+    pacing.current = null;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pending.resolve();
+  };
+
+  /** On unmount: any move still in flight is dropped, and no timer outlives the panel. */
+  const dropAll = () => {
+    generation.current++;
+    stopPacing();
+  };
+
   const record = (before: Position, uci: string, after: Position) => {
     const current = gameRef.current;
     const san = toSan(before, uci, after);
@@ -119,24 +149,34 @@ export function useChessGame() {
   const engineMove = async (token: number, me: Colour) => {
     const before = gameRef.current.position;
     if (!before || before.status !== 'ongoing' || sideToMove(before.fen) === me) return;
-    const result = await client.search({
-      depth,
-      timeMs: SEARCH_TIME_MS,
-      onProgress: (next) => {
-        if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
-      },
-    });
-    if (token !== generation.current) return;
-    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
-    const after = await client.applyMove(result.bestMove);
-    if (token !== generation.current) return;
-    record(before, result.bestMove, after);
-    // Played now, so the SAN can carry its check or mate suffix
-    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove, after) });
+    const started = performance.now();
+    setEngineTurnToken(token);
+    try {
+      const result = await client.search({
+        depth,
+        timeMs: SEARCH_TIME_MS,
+        onProgress: (next) => {
+          if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
+        },
+      });
+      if (token !== generation.current) return;
+      setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
+      // Presentation only: the telemetry above keeps the real search time
+      await pace(paceDelay(performance.now() - started));
+      if (token !== generation.current) return;
+      const after = await client.applyMove(result.bestMove);
+      if (token !== generation.current) return;
+      record(before, result.bestMove, after);
+      // Played now, so the SAN can carry its check or mate suffix
+      setLine({ ...result, bestMoveSan: toSan(before, result.bestMove, after) });
+    } finally {
+      endEngineTurn(token);
+    }
   };
 
   const begin = (load: () => Promise<Position>, me: Colour, orient: boolean) => {
     const token = ++generation.current;
+    stopPacing(); // The older game's move is dropped once its wait ends
     setMessage(null);
     return run(token, async () => {
       let side = me;
@@ -176,12 +216,17 @@ export function useChessGame() {
     const { token, position: before } = gameRef.current;
     if (!before || busyToken.current !== null || token !== generation.current) return;
     if (client.getState().status !== 'ready' || sideToMove(before.fen) !== player) return;
+    setEngineTurnToken(token); // Reads as the engine's turn from the moment the move is submitted
     void run(token, async () => {
-      setMessage(null);
-      const after = await client.applyMove(uci);
-      if (token !== generation.current) return;
-      record(before, uci, after);
-      await engineMove(token, player);
+      try {
+        setMessage(null);
+        const after = await client.applyMove(uci);
+        if (token !== generation.current) return;
+        record(before, uci, after);
+        await engineMove(token, player);
+      } finally {
+        endEngineTurn(token);
+      }
     });
   };
 
@@ -223,6 +268,9 @@ export function useChessGame() {
   const problem: EngineProblem | null =
     engineProblem(engine) ?? (stalled ? { headline: 'The engine has not moved.', detail: message ?? undefined } : null);
 
+  // From the engine's search until its move is shown, including the pacing wait
+  const engineTurn = engineTurnToken !== null && engineTurnToken === game.token;
+
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
@@ -231,13 +279,17 @@ export function useChessGame() {
       () => begin(() => client.newGame(), 'w', true),
       (error: unknown) => report(error, token),
     );
-    return () => client.dispose();
+    return () => {
+      dropAll();
+      client.dispose();
+    };
     // Start once per mount; begin and report only use the stable client
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
   return {
     engine, game, player, orientation, depth, setDepth, line, message, announcement, busy, problem, stalled,
+    engineTurn,
     newGame, loadFen, play, retryEngineMove, restart, flip,
   };
 }

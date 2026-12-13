@@ -9,7 +9,7 @@ const INTRO = 'Engine compiled from C++ to WebAssembly, running in your browser.
 /** The Chess tab: a game against the WebAssembly engine. Loaded only when the tab opens. */
 export default function ChessPanel() {
   const chess = useChessGame();
-  const { engine, game, player, busy, problem, stalled } = chess;
+  const { engine, game, player, busy, problem, stalled, engineTurn } = chess;
 
   const position = game.position;
   const result = position ? resultText(position) : null;
@@ -18,6 +18,7 @@ export default function ChessPanel() {
   const lastMove = game.history.at(-1)?.uci ?? null;
   const controlsDisabled = !(ready || engine.status === 'thinking');
 
+  const thinkingStatus = `Engine is thinking (up to ${SEARCH_TIME_MS / 1000} s)…`;
   let status: string;
   switch (engine.status) {
     case 'idle':
@@ -29,14 +30,18 @@ export default function ChessPanel() {
       status = problem?.headline ?? '';
       break;
     case 'thinking':
-      status = `Engine is thinking (up to ${SEARCH_TIME_MS / 1000} s)…`;
+      status = thinkingStatus;
       break;
     case 'ready':
-      status = result ?? (yourTurn ? 'Your move.' : (problem?.headline ?? 'Waiting…'));
+      // Still the engine's turn while its move waits to be shown
+      status = engineTurn ? thinkingStatus : result ?? (yourTurn ? 'Your move.' : (problem?.headline ?? 'Waiting…'));
       break;
     default:
       status = engine satisfies never;
   }
+
+  // The move stays hidden until it is played; the rest of the line is live telemetry
+  const line = engineTurn && chess.line ? { ...chess.line, bestMoveSan: '…' } : chess.line;
 
   const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
   const canRestart = engine.status === 'failed';
@@ -73,7 +78,7 @@ export default function ChessPanel() {
       <div className="flex min-w-0 flex-col gap-3">
         {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
         <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
-        <Telemetry line={chess.line} thinking={engine.status === 'thinking'} note="C++ → WASM · classical eval" />
+        <Telemetry line={line} thinking={engineTurn} note="C++ → WASM · classical eval" />
         <MoveList startFen={game.startFen} history={game.history} />
         <Controls
           disabled={controlsDisabled}
