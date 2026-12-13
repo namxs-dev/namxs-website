@@ -8,6 +8,7 @@ import type { Position, SearchLine } from '../protocol';
 import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
 import { paceDelay } from './pace';
+import { appendLine } from './searchLog';
 
 export const SEARCH_TIME_MS = 3000;
 export const DEFAULT_DEPTH = 5;
@@ -76,6 +77,7 @@ export function useChessGame() {
   const [orientation, setOrientation] = useState<Colour>('w'); // Colour at the bottom
   const [depth, setDepth] = useState(DEFAULT_DEPTH);
   const [line, setLine] = useState<TelemetryLine | null>(null);
+  const [lines, setLines] = useState<TelemetryLine[]>([]); // Every depth of the current search
   const [book, setBook] = useState<BookPlay | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
@@ -173,18 +175,26 @@ export function useChessGame() {
       if (hit) {
         move = hit.move;
         setLine(null); // No search ran, so no search numbers to show
+        setLines([]);
         setBook({ name: hit.name });
       } else {
         setBook(null);
+        setLines([]);
+        // Shown as the latest line and logged under its depth
+        const show = (next: SearchLine, san: string) => {
+          const shown = { ...next, bestMoveSan: san };
+          setLine(shown);
+          setLines((ls) => appendLine(ls, shown));
+        };
         result = await client.search({
           depth,
           timeMs: SEARCH_TIME_MS,
           onProgress: (next) => {
-            if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
+            if (token === generation.current) show(next, toSan(before, next.bestMove));
           },
         });
         if (token !== generation.current) return;
-        setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
+        show(result, toSan(before, result.bestMove));
         move = result.bestMove;
       }
       // Presentation only: the telemetry above keeps the real search time
@@ -194,7 +204,11 @@ export function useChessGame() {
       if (token !== generation.current) return;
       record(before, move, after);
       // Played now, so the SAN can carry its check or mate suffix
-      if (result) setLine({ ...result, bestMoveSan: toSan(before, move, after) });
+      if (result) {
+        const played = { ...result, bestMoveSan: toSan(before, move, after) };
+        setLine(played);
+        setLines((ls) => appendLine(ls, played));
+      }
     } finally {
       endEngineTurn(token);
     }
@@ -212,6 +226,7 @@ export function useChessGame() {
         setGame({ token, startFen: position.fen, position, history: [] });
         setPlayer(me);
         setLine(null);
+        setLines([]);
         setBook(null);
         if (orient) setOrientation(me);
         announce(`New game. You play ${COLOUR_NAMES[me]}.`);
@@ -319,7 +334,7 @@ export function useChessGame() {
   }, [client]);
 
   return {
-    engine, game, player, orientation, depth, setDepth, line, book, opening, message, announcement, busy, problem, stalled,
+    engine, game, player, orientation, depth, setDepth, line, lines, book, opening, message, announcement, busy, problem, stalled,
     engineTurn,
     newGame, loadFen, play, retryEngineMove, restart, flip, announce,
   };

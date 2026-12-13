@@ -19,6 +19,8 @@ interface ControlsProps {
   onLoadFen: (fen: string) => void;
 }
 
+const DEPTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
 export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen }: ControlsProps) {
   const [colour, setColour] = useState<Colour>('w');
   const [fen, setFen] = useState('');
@@ -43,14 +45,14 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
           <span className={LABEL}>Depth</span>
           <select value={depth} disabled={disabled} onChange={(e) => onDepth(Number(e.target.value))}
             className={`${SELECT} font-mono tabular-nums`}>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => <option key={d} value={d}>{d}</option>)}
+            {DEPTHS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
         <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
         <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
       </div>
 
-      <details className="group grid gap-3">
+      <details className="group grid gap-0 open:gap-3">
       <summary className="cursor-pointer list-none text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
         More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
       </summary>

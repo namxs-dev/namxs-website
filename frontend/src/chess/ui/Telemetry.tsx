@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import type { SearchLine, WhiteScore } from '../protocol';
+import { useId, useState } from 'react';
+import type { WhiteScore } from '../protocol';
 import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
-import type { BookPlay, PlayedMove } from './useChessGame';
+import { NPS_MIN_SAMPLE_MS, throughput } from './searchLog';
+import type { BookPlay, PlayedMove, TelemetryLine } from './useChessGame';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 
@@ -16,28 +17,85 @@ const formatTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms 
 
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
 
+const NUMERIC_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
+const TEXT_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-left font-normal';
+
+/** Every completed depth of the current search; scrolls inside a fixed height. */
+function SearchLog({ id, lines }: { id: string; lines: TelemetryLine[] }) {
+  return (
+    <div id={id} className="mt-2 max-h-40 overflow-y-auto custom-scrollbar">
+      {lines.length === 0 ? (
+        <p className="m-0 text-xs text-[#4b5563]">No depths yet.</p>
+      ) : (
+        // Separate borders, so the header's hairline stays with the sticky header
+        <table className="w-full border-separate border-spacing-0 font-mono text-xs tabular-nums text-[#1f3c5c]">
+          <caption className="sr-only">Search log, one row per completed depth; scores from White's point of view</caption>
+          <thead className="sticky top-0 bg-[#f4ebde] text-[#4b5563]">
+            <tr>
+              {['Depth', 'Score', 'Nodes', 'Time'].map((h) => <th key={h} scope="col" className={`${NUMERIC_CELL} border-b`}>{h}</th>)}
+              <th scope="col" className={`${TEXT_CELL} border-b`}>Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l) => (
+              <tr key={l.depth}>
+                <th scope="row" className={NUMERIC_CELL}>{l.depth}</th>
+                <td className={NUMERIC_CELL}>{formatScore(l.score)}</td>
+                <td className={NUMERIC_CELL}>{count(l.nodes)}</td>
+                <td className={NUMERIC_CELL}>{formatTime(l.elapsedMs)}</td>
+                <td className={TEXT_CELL}>{l.bestMoveSan}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+interface TelemetryProps {
+  line: TelemetryLine | null;
+  lines: TelemetryLine[]; // The search log
+  book: BookPlay | null;
+  thinking: boolean;
+  note?: string;
+}
+
 /** The engine's latest completed depth, or that its last move came from the opening book. */
-export function Telemetry({ line, book, thinking, note }: { line: (SearchLine & { bestMoveSan?: string }) | null; book: BookPlay | null; thinking: boolean; note?: string }) {
-  const rows: [string, string][] = line
+export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps) {
+  // Kept here, not in the log, so an open log stays open from one engine turn to the next
+  const [logOpen, setLogOpen] = useState(false);
+  const logId = useId();
+  const hasLog = !book && (line !== null || lines.length > 0);
+  const nps = line && throughput(line);
+  const rows: [string, string, boolean?][] = line
     ? [
         ['Depth', String(line.depth)],
         ['Score', formatScore(line.score)],
         ['Nodes', count(line.nodes)],
-        ['Nodes/s', line.nodesPerSecond === null ? '–' : count(line.nodesPerSecond)],
+        ['Nodes/s', nps === null ? '' : count(nps), nps === null],
         ['Time', formatTime(line.elapsedMs)],
-        ['Best move', line.bestMoveSan ?? line.bestMove],
+        ['Best move', line.bestMoveSan],
       ]
     : [];
   return (
     <section aria-label="Engine search" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
+      <div className="mb-2 flex items-baseline gap-3">
         {book ? (
           <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`}>Opening book</p>
         ) : (
           <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`} title="Scores are from White's point of view">{thinking ? 'Engine thinking…' : 'Last search'}<span className="sr-only"> (scores from White's point of view)</span></p>
         )}
         {/* Visual only: the full sentence is in the page for screen readers */}
-        {note && <span aria-hidden="true" className="hidden min-w-0 truncate text-xs text-[#4b5563] lg:inline">{note}</span>}
+        {note && <span aria-hidden="true" className="ml-auto hidden min-w-0 truncate text-xs text-[#4b5563] lg:inline">{note}</span>}
+        {/* In the header row, so the closed log costs no height of its own */}
+        {hasLog && (
+          <button type="button" aria-expanded={logOpen} aria-controls={logOpen ? logId : undefined} onClick={() => setLogOpen((o) => !o)}
+            className={`${LABEL} ml-auto shrink-0 cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 leading-4 hover:text-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] lg:ml-0`}>
+            <span className="sr-only">Search </span>Log · {lines.length}<span className="sr-only"> {lines.length === 1 ? 'depth' : 'depths'}</span>{' '}
+            <span aria-hidden="true" className={`inline-block ${logOpen ? 'rotate-90' : ''}`}>›</span>
+          </button>
+        )}
       </div>
       {book ? (
         <p className="m-0 truncate text-sm text-[#1f3c5c]" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
@@ -46,14 +104,22 @@ export function Telemetry({ line, book, thinking, note }: { line: (SearchLine & 
       ) : (
         // One row from lg; an extreme value wraps to a second row instead of overlapping
         <dl className="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 font-mono tabular-nums lg:flex lg:flex-wrap lg:justify-start lg:gap-x-4 lg:gap-y-2">
-          {rows.map(([label, value]) => (
+          {rows.map(([label, value, tooShort]) => (
             <div key={label} className="min-w-0 lg:min-w-max">
               <dt className="whitespace-nowrap text-xs uppercase tracking-[0.04em] text-[#4b5563]">{label}</dt>
-              <dd className="m-0 text-sm font-bold text-[#1f3c5c] lg:whitespace-nowrap">{value}</dd>
+              <dd className="m-0 text-sm font-bold text-[#1f3c5c] lg:whitespace-nowrap">
+                {tooShort ? (
+                  <span title={`Shown for searches of ${NPS_MIN_SAMPLE_MS} ms or more`}>
+                    <span aria-hidden="true" className="text-xs font-normal text-[#4b5563]">{`<${NPS_MIN_SAMPLE_MS} ms`}</span>
+                    <span className="sr-only">Not shown: the search took under {NPS_MIN_SAMPLE_MS} ms</span>
+                  </span>
+                ) : value}
+              </dd>
             </div>
           ))}
         </dl>
       )}
+      {hasLog && logOpen && <SearchLog id={logId} lines={lines} />}
     </section>
   );
 }
