@@ -10,7 +10,7 @@ function WrapUrl({ url }: { url: string }) {
   return (
     <>
       {parts.map((part, i) => (
-        <span key={i} className="inline-block max-w-full break-all">
+        <span key={i} className="inline-block max-w-full break-all underline underline-offset-4">
           {part}
           {i < parts.length - 1 && '/'}
           <wbr />
