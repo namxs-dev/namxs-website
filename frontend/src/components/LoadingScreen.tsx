@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import SnoutMark from './SnoutMark';
+import { TAGLINE, TAGLINE_CLASS } from './BrandHero';
 
 interface LoadingScreenProps {
   heroY?: number;
@@ -23,7 +24,7 @@ const LoadingScreen = ({ heroY = 0 }: LoadingScreenProps) => {
         className="fixed top-0 left-0 right-0 flex justify-center pointer-events-none"
         style={{ transform: `translateY(${heroY}px)` }}
       >
-        <div className="flex flex-col items-center justify-center pt-8 pb-6 px-4 sm:px-16">
+        <div className="flex flex-col items-center justify-center pt-8 pb-10 px-4 sm:px-16">
           <div className="p-1 -mb-8 relative z-10">
             <SnoutMark
               strokeWidth={0.47}
@@ -32,11 +33,12 @@ const LoadingScreen = ({ heroY = 0 }: LoadingScreenProps) => {
               className="w-32 h-32 text-[#1f3c5c]"
             />
           </div>
-          <div className="px-6 pb-2 pt-1 rounded-[2.5rem]">
+          <div className="px-6 pb-2 pt-1">
             <div className="wordmark select-none">
               namxs
             </div>
           </div>
+          <p className={TAGLINE_CLASS}>{TAGLINE}</p>
         </div>
       </div>
     </motion.div>

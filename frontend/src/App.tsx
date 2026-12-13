@@ -1,5 +1,3 @@
-// @ts-expect-error - ReactBits components are raw JSX and lack TypeScript definitions
-import Antigravity from './components/Antigravity'
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
 import type { TabId } from './tabs'
@@ -67,7 +65,9 @@ function App() {
 
   const isHome = activeTab === 'home';
   const spring = springing && !reducedMotion ? { type: 'spring' as const, bounce: 0, duration: 0.6 } : { duration: 0 };
+  const fade = { duration: reducedMotion ? 0 : 0.15, ease: 'easeOut' as const };
   const { vw, vh, heroH, navH } = dims;
+  const short = vh < 500;
 
   // ── Home state ──────────────────────────────────────────────
   // Slightly above vertical centre (~44% of vh) — proportional on all screens
@@ -76,11 +76,11 @@ function App() {
 
   // ── Tab state ───────────────────────────────────────────────
   const heroTabY = 4;                   // hero tucked closer to top
-  const navTabY  = vh - navH - 16;      // nav 16 px from bottom
+  const navTabY  = vh - navH - (short ? 8 : 16);      // nav 16 px from bottom
 
   // Content area sits between the two fixed elements in tab state
   const contentTop    = heroTabY + heroH + 4;   // 4 px below hero bottom
-  const contentBottom = navH + 24 + (vw < 640 ? 8 : 0);              // 8 px above nav top
+  const contentBottom = navH + (short ? 16 : 24) + (vw < 640 ? 8 : 0);              // 8 px above nav top
 
   const sheetMaxH = Math.max(0, vh - contentTop - contentBottom);
 
@@ -89,27 +89,6 @@ function App() {
       <AnimatePresence>
         {isLoading && <LoadingScreen key="loader" heroY={heroHomeY} />}
       </AnimatePresence>
-
-      {/* ── Background canvas ────────────────────────────────── */}
-      <div className="fixed inset-0 z-0 pointer-events-auto">
-        <Antigravity
-          count={150}
-          magnetRadius={5}
-          ringRadius={5}
-          waveSpeed={0.2}
-          waveAmplitude={0.5}
-          particleSize={1}
-          lerpSpeed={0.1}
-          color="#1f3c5c"
-          autoAnimate={true}
-          particleVariance={1}
-          rotationSpeed={0}
-          depthFactor={1}
-          pulseSpeed={3}
-          particleShape="capsule"
-          fieldStrength={10}
-        />
-      </div>
 
       {/* ── Brand Hero ───────────────────────────────────────── */}
       {/* Fixed + y-transform: springs between centred (home) and near-top (tab).
@@ -124,24 +103,35 @@ function App() {
         }}
         transition={spring}
       >
-        <BrandHero isHome={isHome} />
+        <BrandHero isHome={isHome} onHome={() => selectTab('home')} />
       </motion.div>
 
       {/* ── Content Area ─────────────────────────────────────── */}
-      {/* Also fixed, geometry derived from the measured hero/nav heights.
-          Opacity/blur fade avoids any positional animation that could clash. */}
+      {/* One sheet, always the full available height. It fades only when entering or
+          leaving Home; between tabs only its inner content fades (opacity, 150 ms). */}
       <AnimatePresence>
         {!isHome && !isLoading && (
           <motion.div
-            key={activeTab}
-            className="fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8]/90 backdrop-blur-3xl border border-[#1f3c5c]/20 rounded-[3rem] shadow-[0_8px_28px_rgba(31,60,92,0.10)]"
-            style={{ top: contentTop, maxHeight: sheetMaxH, minHeight: Math.min(sheetMaxH, 360), left: '50%', x: '-50%' }}
-            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
-            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
-            transition={{ duration: reducedMotion ? 0 : 0.4, ease: 'easeOut' }}
+            key="sheet"
+            className={`fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] ${short ? 'rounded-[1.75rem]' : 'rounded-[3rem]'}`}
+            style={{ top: contentTop, height: sheetMaxH, left: '50%', x: '-50%' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={fade}
           >
-            <ContentArea activeTab={activeTab} />
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTab}
+                className="flex min-h-0 flex-1 flex-col"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={fade}
+              >
+                <ContentArea activeTab={activeTab} />
+              </motion.div>
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

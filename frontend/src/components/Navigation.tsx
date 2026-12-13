@@ -28,7 +28,7 @@ export default function Navigation({ activeTab, onTabSelect }: NavigationProps) 
     <motion.nav
       layout
       aria-label="Primary"
-      className="flex items-center gap-1 sm:gap-2 p-1.5 sm:p-2 max-w-[calc(100vw-1rem)] bg-[#f9f4e8]/80 backdrop-blur-xl rounded-full shadow-[0_4px_14px_rgba(31,60,92,0.08)] border border-[#1f3c5c]/20 pointer-events-auto shrink-0"
+      className="flex items-center gap-1 sm:gap-2 p-1.5 sm:p-2 max-w-[calc(100vw-1rem)] bg-[#f9f4e8] rounded-full shadow-[0_4px_14px_rgba(31,60,92,0.08)] border border-[#1f3c5c]/20 pointer-events-auto shrink-0"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;

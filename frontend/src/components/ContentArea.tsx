@@ -28,9 +28,9 @@ const CONTENT: Record<Exclude<TabId, 'home'>, ReactNode> = {
 export default function ContentArea({ activeTab }: { activeTab: TabId }) {
   if (activeTab === 'home') return null;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar my-5 mr-2">
-      <div className="px-6 py-4 md:px-12 md:py-8 lg:px-16 lg:py-10">
-        <h2 className="m-0 mb-6 sm:mb-8 text-3xl sm:text-4xl font-bold capitalize tracking-tight leading-none text-[#1f3c5c]">
+    <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar my-5 mr-2 [@media(max-height:499px)]:my-3">
+      <div className="px-6 py-4 md:px-12 md:py-8 lg:px-16 lg:py-10 [@media(max-height:499px)]:py-1">
+        <h2 className="m-0 mb-6 sm:mb-8 [@media(max-height:499px)]:mb-3 text-3xl sm:text-4xl [@media(max-height:499px)]:text-2xl font-bold capitalize tracking-tight leading-none text-[#1f3c5c]">
           {activeTab}
         </h2>
         <BentoGrid>{CONTENT[activeTab]}</BentoGrid>

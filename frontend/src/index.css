@@ -17,7 +17,6 @@
 
   /* Derived Colors */
   --text-h: var(--text);
-  --code-bg: var(--surface);
   --accent-bg: rgba(99, 132, 162, 0.1);
   --accent-border: rgba(99, 132, 162, 0.5);
   --social-bg: rgba(244, 235, 222, 0.7);
@@ -28,7 +27,6 @@
   /* Fonts */
   --sans: "Space Mono", monospace;
   --heading: "Space Mono", monospace;
-  --mono: "Space Mono", monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -105,20 +103,6 @@ body.loading {
   }
 }
 
-code,
-.tag-mono,
-.mono {
-  font-family: var(--mono);
-  font-feature-settings: "calt" 1;
-  letter-spacing: 0.02em;
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
 ::-webkit-scrollbar {
   width: 8px;
 }
