@@ -14,6 +14,8 @@ export interface Stage {
   /** One or two short factual sentences. */
   detail: string;
   dashed?: boolean;
+  /** Draw as an enclosing frame: larger corner radius, text as a top-left caption. */
+  frame?: boolean;
 }
 
 /** An arrow drawn between two points, tied to the stages it connects. */
@@ -22,6 +24,14 @@ export interface StageArrow {
   to: Pt;
   stages: readonly string[];
   dashed?: boolean;
+}
+
+/** Everything an explorable diagram needs besides its size and label. */
+export interface DiagramData {
+  stages: readonly Stage[];
+  arrows: readonly StageArrow[];
+  /** Id of the stage selected before any interaction. */
+  initial: string;
 }
 
 export function arrowTouches(arrow: StageArrow, stageId: string): boolean {

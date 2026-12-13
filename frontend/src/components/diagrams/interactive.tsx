@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Arrow, Box, Diagram } from './parts';
+import { Arrow, Box, BOX_RX, Diagram, FRAME_RX } from './parts';
 import {
   arrowTouches,
   keyTarget,
@@ -69,13 +69,13 @@ export function ExplorableDiagram({ w, h, label, stages, arrows, initial, childr
               onClick={() => setSelectedId(s.id)}
               onKeyDown={onKey(i)}
             >
-              <Box x={s.x} y={s.y} w={s.w} h={s.h} text={s.text} dashed={s.dashed} selected={on} />
+              <Box x={s.x} y={s.y} w={s.w} h={s.h} text={s.text} dashed={s.dashed} frame={s.frame} selected={on} />
               <rect
                 x={s.x - RING}
                 y={s.y - RING}
                 width={s.w + 2 * RING}
                 height={s.h + 2 * RING}
-                rx={6 + RING}
+                rx={(s.frame ? FRAME_RX : BOX_RX) + RING}
                 strokeDasharray="2 3"
                 className="pointer-events-none opacity-0 group-focus-visible:opacity-100"
               />

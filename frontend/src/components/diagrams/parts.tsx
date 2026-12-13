@@ -51,16 +51,24 @@ export function Caption({ x, y, children }: { x: number; y: number; children: Re
   );
 }
 
-/** Rounded box with centred text; pass two strings for two lines. */
-export function Box({ x, y, w, h, text, dashed = false, selected }: { x: number; y: number; w: number; h: number; text: string | [string, string]; dashed?: boolean; selected?: boolean }) {
+export const BOX_RX = 6;
+export const FRAME_RX = 10;
+
+/** Rounded box with centred text; pass two strings for two lines. A `frame` encloses other boxes and captions its top-left corner. */
+export function Box({ x, y, w, h, text, dashed = false, frame = false, selected }: { x: number; y: number; w: number; h: number; text: string | [string, string]; dashed?: boolean; frame?: boolean; selected?: boolean }) {
   const lines = typeof text === 'string' ? [text] : text;
   const cy = y + h / 2;
   // `selected` given at all means the box is a control: an invisible fill keeps its whole area clickable.
   const fill = selected === undefined ? undefined : selected ? SELECTED_FILL : IDLE_FILL;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} rx={6} strokeDasharray={dashed ? '3 4' : undefined} strokeWidth={selected ? STRONG : undefined} className={fill} />
-      {lines.map((t, i) => (
+      <rect x={x} y={y} width={w} height={h} rx={frame ? FRAME_RX : BOX_RX} strokeDasharray={dashed ? '3 4' : undefined} strokeWidth={selected ? STRONG : undefined} className={fill} />
+      {frame && (
+        <Caption x={x + 11} y={y + 19}>
+          {lines.join(' ')}
+        </Caption>
+      )}
+      {!frame && lines.map((t, i) => (
         <Label key={t} x={x + w / 2} y={cy + 4 + (i - (lines.length - 1) / 2) * 14}>
           {t}
         </Label>
