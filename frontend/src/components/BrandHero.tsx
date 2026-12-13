@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 // @ts-expect-error - ReactBits components are raw JSX and lack TypeScript definitions
 import ClickSpark from './ClickSpark';
 import SnoutMark from './SnoutMark';
@@ -8,6 +8,7 @@ interface BrandHeroProps {
 }
 
 export default function BrandHero({ isHome = true }: BrandHeroProps) {
+  const reduced = useReducedMotion();
   return (
     <div 
       className="relative pointer-events-none group rounded-[3rem] shrink-0"
@@ -30,11 +31,11 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
             {isHome && (
               <motion.div 
                 key="logo"
-                initial={{ opacity: 0, scale: 0.8 }}
+                initial={reduced ? false : { opacity: 0, scale: 0.8 }}
                 animate={{ 
                   opacity: 1, 
                   scale: 1,
-                  transition: { duration: 0.3 } // Removed delay
+                  transition: { duration: reduced ? 0 : 0.3 }
                 }}
                 exit={{ 
                   opacity: 0, 

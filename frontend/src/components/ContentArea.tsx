@@ -1,38 +1,40 @@
-import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
+import BentoGrid from './bento/BentoGrid';
+import BentoCard from './bento/BentoCard';
+import type { TabId } from '../tabs';
 
-interface ContentAreaProps {
-  activeTab: string;
-}
+const NOTE = 'Write-up in progress.';
+const SOON = <BentoCard title="Coming soon" span="full">{NOTE}</BentoCard>;
 
-export default function ContentArea({ activeTab }: ContentAreaProps) {
+const PROJECTS = [
+  { title: 'chess-nn-eval', span: 'wide' },
+  { title: 'distributed-kv-store', span: 'narrow' },
+  { title: 'Relational DB engine', span: 'narrow' },
+  { title: 'Homelab', span: 'wide' },
+] as const;
+
+// Record over every non-home tab: adding a TabId without content fails to compile.
+const CONTENT: Record<Exclude<TabId, 'home'>, ReactNode> = {
+  projects: PROJECTS.map((p, i) => (
+    <BentoCard key={p.title} title={p.title} span={p.span} index={String(i + 1).padStart(2, '0')}>{NOTE}</BentoCard>
+  )),
+  chess: SOON,
+  skills: SOON,
+  about: SOON,
+  contact: SOON,
+};
+
+/** Inner content of the tab sheet. Scrolls inside its own box so the scrollbar clears the rounded corners. */
+export default function ContentArea({ activeTab }: { activeTab: TabId }) {
   if (activeTab === 'home') return null;
-
   return (
-    <motion.div
-      layout
-      key={activeTab}
-      initial={{ opacity: 0, y: 40, filter: 'blur(10px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      exit={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
-      transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-      className="w-full max-w-5xl mx-auto p-8 md:p-16 bg-[#f9f4e8]/90 backdrop-blur-3xl border border-white/50 rounded-[3rem] shadow-2xl pointer-events-auto flex-1 overflow-y-auto custom-scrollbar"
-    >
-      <motion.h2 
-        layout="position"
-        className="text-5xl font-extrabold text-[#1f3c5c] capitalize tracking-tight mb-6"
-      >
-        {activeTab}
-      </motion.h2>
-      
-      <motion.div layout="position" className="h-[4px] w-24 bg-[#1f3c5c] rounded-full mb-12" />
-      <div className="space-y-6 flex-1">
-        <div className="w-full h-32 bg-black/5 rounded-2xl animate-pulse" />
-        <div className="flex gap-6 w-full">
-          <div className="w-1/3 h-48 bg-black/5 rounded-2xl animate-pulse delay-75" />
-          <div className="w-2/3 h-48 bg-black/5 rounded-2xl animate-pulse delay-150" />
-        </div>
-        <div className="w-full h-24 bg-black/5 rounded-2xl animate-pulse delay-200" />
+    <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar my-5 mr-2">
+      <div className="px-6 py-4 md:px-12 md:py-8 lg:px-16 lg:py-10">
+        <h2 className="m-0 mb-6 sm:mb-8 text-3xl sm:text-4xl font-bold capitalize tracking-tight leading-none text-[#1f3c5c]">
+          {activeTab}
+        </h2>
+        <BentoGrid>{CONTENT[activeTab]}</BentoGrid>
       </div>
-    </motion.div>
+    </div>
   );
 }

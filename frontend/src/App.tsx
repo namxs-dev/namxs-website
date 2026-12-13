@@ -2,19 +2,21 @@
 import Antigravity from './components/Antigravity'
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
+import type { TabId } from './tabs'
+import ContentArea from './components/ContentArea'
 import LoadingScreen, { LOAD_MS } from './components/LoadingScreen'
 
 import { useState, useLayoutEffect, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 function App() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTab] = useState<TabId>('home');
   const [isLoading, setIsLoading] = useState(true);
   const [springing, setSpringing] = useState(false);
   const reducedMotion = useReducedMotion();
   const springTimer = useRef<number>(0);
   // Only tab changes spring; resize and font re-measures snap.
-  const selectTab = (id: string) => {
+  const selectTab = (id: TabId) => {
     setSpringing(true);
     setActiveTab(id);
     window.clearTimeout(springTimer.current);
@@ -80,6 +82,8 @@ function App() {
   const contentTop    = heroTabY + heroH + 4;   // 4 px below hero bottom
   const contentBottom = navH + 24 + (vw < 640 ? 8 : 0);              // 8 px above nav top
 
+  const sheetMaxH = Math.max(0, vh - contentTop - contentBottom);
+
   return (
     <div className="relative w-full h-[100dvh] bg-[#f9f4e8] overflow-hidden text-[#1f3c5c] font-sans">
       <AnimatePresence>
@@ -130,27 +134,14 @@ function App() {
         {!isHome && !isLoading && (
           <motion.div
             key={activeTab}
-            className="fixed z-10 w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto custom-scrollbar pointer-events-auto bg-[#f9f4e8]/90 backdrop-blur-3xl border border-[#1f3c5c]/20 rounded-[3rem] shadow-[0_8px_28px_rgba(31,60,92,0.10)]"
-            style={{ top: contentTop, bottom: contentBottom, left: '50%', x: '-50%' }}
-            initial={{ opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-            exit={{    opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
-            transition={{ duration: 0.4, ease: 'easeOut' }} // Removed delay
+            className="fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8]/90 backdrop-blur-3xl border border-[#1f3c5c]/20 rounded-[3rem] shadow-[0_8px_28px_rgba(31,60,92,0.10)]"
+            style={{ top: contentTop, maxHeight: sheetMaxH, minHeight: Math.min(sheetMaxH, 360), left: '50%', x: '-50%' }}
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
+            transition={{ duration: reducedMotion ? 0 : 0.4, ease: 'easeOut' }}
           >
-            <div className="p-8 md:p-16">
-              <h2 className="text-5xl font-extrabold text-[#1f3c5c] capitalize tracking-tight mb-6">
-                {activeTab}
-              </h2>
-              <div className="h-[4px] w-24 bg-[#1f3c5c] rounded-full mb-12" />
-              <div className="space-y-6">
-                <div className="w-full h-32 bg-black/5 rounded-2xl animate-pulse" />
-                <div className="flex gap-6 w-full">
-                  <div className="w-1/3 h-48 bg-black/5 rounded-2xl animate-pulse delay-75" />
-                  <div className="w-2/3 h-48 bg-black/5 rounded-2xl animate-pulse delay-150" />
-                </div>
-                <div className="w-full h-24 bg-black/5 rounded-2xl animate-pulse delay-200" />
-              </div>
-            </div>
+            <ContentArea activeTab={activeTab} />
           </motion.div>
         )}
       </AnimatePresence>

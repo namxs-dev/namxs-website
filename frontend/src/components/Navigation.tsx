@@ -1,25 +1,28 @@
 import { motion } from 'framer-motion';
 import { Home, FolderGit2, User, Mail, ChessPawn, Brain } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { TAB_IDS, type TabId } from '../tabs';
 
-const tabs = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'chess', label: 'Chess', icon: ChessPawn },
-  { id: 'skills', label: 'Skills', icon: Brain },
-  { id: 'about', label: 'About', icon: User },
-  { id: 'contact', label: 'Contact', icon: Mail },
-];
+const LABELS: Record<TabId, { label: string; icon: LucideIcon }> = {
+  home: { label: 'Home', icon: Home },
+  projects: { label: 'Projects', icon: FolderGit2 },
+  chess: { label: 'Chess', icon: ChessPawn },
+  skills: { label: 'Skills', icon: Brain },
+  about: { label: 'About', icon: User },
+  contact: { label: 'Contact', icon: Mail },
+};
+const tabs = TAB_IDS.map(id => ({ id, ...LABELS[id] }));
 
 interface NavigationProps {
-  activeTab: string;
-  onTabSelect: (id: string) => void;
+  activeTab: TabId;
+  onTabSelect: (id: TabId) => void;
 }
 
 export default function Navigation({ activeTab, onTabSelect }: NavigationProps) {
   // Tab whose label is expanded by mouse hover or keyboard focus (sm and up only)
-  const [hoverTab, setHoverTab] = useState<string | null>(null);
-  const [focusTab, setFocusTab] = useState<string | null>(null);
+  const [hoverTab, setHoverTab] = useState<TabId | null>(null);
+  const [focusTab, setFocusTab] = useState<TabId | null>(null);
 
   return (
     <motion.nav
@@ -57,7 +60,7 @@ export default function Navigation({ activeTab, onTabSelect }: NavigationProps) 
                   opacity: isExpanded ? 1 : 0,
                   marginLeft: isExpanded ? 12 : 0,
                 }}
-                className="hidden sm:block overflow-hidden whitespace-nowrap font-medium tracking-wide"
+                className="hidden sm:block overflow-hidden whitespace-nowrap text-sm tracking-wide"
                 aria-hidden="true"
               >
                 {tab.label}

@@ -1,6 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Space Mono", monospace;
+  --font-mono: "Space Mono", monospace;
+}
+
 :root {
   /* Colors */
   --bg: #f9f4e8;          /* page background */
@@ -40,10 +45,6 @@
 }
 
 
-.wordmark {
-  line-height: 1;
-}
-
 html,
 body {
   margin: 0;
@@ -64,40 +65,44 @@ body.loading {
   overflow: hidden !important;
 }
 
-body {
-  font-family: var(--sans);
-}
-
-
-h1,
-h2,
-.wordmark {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1,
-.wordmark {
-  font-size: 65px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+/* Element defaults live in the base layer so Tailwind utilities can override them. */
+@layer base {
+  body {
+    font-family: var(--sans);
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+
+  h1,
+  h2,
+  .wordmark {
+    font-family: var(--heading);
+    font-weight: 500;
+    color: var(--text-h);
   }
-}
-p {
-  margin: 0;
+
+  h1,
+  .wordmark {
+    line-height: 1;
+    font-size: 65px;
+    letter-spacing: -1.68px;
+    margin: 32px 0;
+    @media (max-width: 1024px) {
+      font-size: 36px;
+      margin: 20px 0;
+    }
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 118%;
+    letter-spacing: -0.24px;
+    margin: 0 0 8px;
+    @media (max-width: 1024px) {
+      font-size: 20px;
+    }
+  }
+  p {
+    margin: 0;
+  }
 }
 
 code,
