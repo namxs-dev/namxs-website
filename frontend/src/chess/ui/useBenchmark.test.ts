@@ -42,7 +42,7 @@ function fakeBackend(reply: (options: SearchOptions) => Promise<SearchResult>) {
 }
 
 const line = (depth: number, partial = false): SearchResult => ({
-  depth, bestMove: 'e2e4', score: { kind: 'centipawns', whiteCentipawns: 0 }, nodes: depth * 1000, elapsedMs: depth * 10, nodesPerSecond: 100_000, partial,
+  depth, bestMove: 'e2e4', pv: ['e2e4'], score: { kind: 'centipawns', whiteCentipawns: 0 }, nodes: depth * 1000, elapsedMs: depth * 10, nodesPerSecond: 100_000, partial,
 });
 
 describe('runBench', () => {

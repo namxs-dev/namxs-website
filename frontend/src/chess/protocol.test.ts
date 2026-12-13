@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DEPTH, MAX_TIME_MS, START_FEN, isDepth, isResponse, isTimeMs, parseRequest } from './protocol';
+import {
+  MAX_DEPTH,
+  MAX_PV_LENGTH,
+  MAX_TIME_MS,
+  START_FEN,
+  isDepth,
+  isResponse,
+  isTimeMs,
+  isUciMove,
+  parsePv,
+  parseRequest,
+} from './protocol';
 
 describe('isDepth / isTimeMs', () => {
   it.each([1, 12, MAX_DEPTH])('depth %j is valid', (value) => expect(isDepth(value)).toBe(true));
@@ -60,6 +71,7 @@ describe('isResponse', () => {
   const line = {
     depth: 5,
     bestMove: 'e2e4',
+    pv: ['e2e4', 'e7e5', 'g1f3'],
     score: { kind: 'centipawns', whiteCentipawns: 30 },
     nodes: 12345,
     elapsedMs: 40,
@@ -71,6 +83,9 @@ describe('isResponse', () => {
     { type: 'position', position },
     { type: 'position', position: { ...position, status: 'checkmate', inCheck: true, legalMoves: [] } },
     { type: 'searchProgress', line },
+    { type: 'searchProgress', line: { ...line, pv: ['e2e4'] } },
+    { type: 'searchProgress', line: { ...line, bestMove: 'e7e8q', pv: ['e7e8q', 'a7b8n'] } },
+    { type: 'searchProgress', line: { ...line, bestMove: 'g1f3', pv: Array<string>(MAX_PV_LENGTH).fill('g1f3') } },
     { type: 'searchResult', line: { ...line, score: { kind: 'mate', whiteMateIn: -3 }, nodesPerSecond: 9000 } },
     { type: 'error', code: 'illegal-move', message: 'nope', fatal: false },
     { type: 'error', code: 'engine-fault', message: '', fatal: true },
@@ -90,6 +105,14 @@ describe('isResponse', () => {
     { requestId: 1, type: 'position', position: { ...position, inCheck: 'no' } },
     { requestId: 1, type: 'searchResult', line: { ...line, bestMove: null } },
     { requestId: 1, type: 'searchResult', line: { ...line, nodes: '12' } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: undefined } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: 'e2e4 e7e5' } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: [] } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: ['e2e4', 7] } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: ['e2e4', 'e9e5'] } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: ['e2e4', 'Nf3'] } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: ['e7e5', 'e2e4'] } },
+    { requestId: 1, type: 'searchResult', line: { ...line, pv: Array<string>(MAX_PV_LENGTH + 1).fill('g1f3') } },
     { requestId: 1, type: 'searchResult', line: { ...line, nodesPerSecond: undefined } },
     { requestId: 1, type: 'searchResult', line: { ...line, score: { kind: 'mate', whiteCentipawns: 3 } } },
     { requestId: 1, type: 'searchProgress', line: { ...line, score: null } },
@@ -97,5 +120,37 @@ describe('isResponse', () => {
     { requestId: 1, type: 'error', code: 'timeout', message: 'x' },
   ])('rejects %j', (data) => {
     expect(isResponse(data)).toBe(false);
+  });
+});
+
+describe('isUciMove', () => {
+  it.each(['e2e4', 'a7a8q', 'h2h1n', 'e1g1'])('%j is UCI-shaped', (move) => expect(isUciMove(move)).toBe(true));
+  it.each(['', 'e2', 'e2e4e', 'e7e8k', 'i2i4', 'e0e1', 'E2E4', ' e2e4', 'Nf3', 42, null])(
+    '%j is not',
+    (move) => expect(isUciMove(move)).toBe(false),
+  );
+});
+
+describe('parsePv', () => {
+  it('splits on any whitespace and drops empties', () => {
+    expect(parsePv(' e2e4  e7e5\tg1f3\n', 'e2e4')).toEqual(['e2e4', 'e7e5', 'g1f3']);
+  });
+
+  it('keeps a lone best move', () => {
+    expect(parsePv('e2e4', 'e2e4')).toEqual(['e2e4']);
+  });
+
+  it('caps the length', () => {
+    const pv = parsePv(Array<string>(MAX_PV_LENGTH + 5).fill('g1f3').join(' '), 'g1f3');
+    expect(pv).toHaveLength(MAX_PV_LENGTH);
+  });
+
+  it.each([
+    ['', 'empty'],
+    ['   ', 'blank'],
+    ['d2d4 d7d5', 'not starting with the best move'],
+    ['e2e4 junk', 'containing a malformed move'],
+  ])('falls back to the best move when the PV is %j (%s)', (text) => {
+    expect(parsePv(text, 'e2e4')).toEqual(['e2e4']);
   });
 });
