@@ -39,7 +39,7 @@ export const PROJECTS: Project[] = [
     metrics: [
       {
         label: 'Quiescence',
-        value: `>20M → 5,086${NB}nodes`,
+        value: `>20M to 5,086${NB}nodes`,
         note: 'Kiwipete, depth 1, classical evaluation. Before: stopped unfinished at 20M. After: ordered captures, depth cap, delta pruning.',
       },
       { label: 'Native tests', value: `67${NB}passing` },

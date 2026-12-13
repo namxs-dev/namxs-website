@@ -20,6 +20,8 @@ interface BentoCardProps {
   /** One-line purpose, directly under the title. */
   lead?: string;
   span?: Span;
+  /** Heading level; use h4 for cards under a section h3. */
+  headingLevel?: 'h3' | 'h4';
   metrics?: Metric[];
   /** Quiet line at the bottom of the card. */
   footer?: string;
@@ -35,7 +37,7 @@ const SPAN: Record<Span, string> = {
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 
 /** Static (non-interactive) card: hairline border, flat fill, no shadow. */
-export default function BentoCard({ title, index, meta, status, lead, span = 'full', metrics, footer, children }: BentoCardProps) {
+export default function BentoCard({ title, index, meta, status, lead, span = 'full', headingLevel: Heading = 'h3', metrics, footer, children }: BentoCardProps) {
   return (
     <article className={`${SPAN[span]} min-w-0 flex flex-col gap-3 p-5 rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde]`}>
       {(index || meta || status) && (
@@ -49,7 +51,7 @@ export default function BentoCard({ title, index, meta, status, lead, span = 'fu
           </span>
         </div>
       )}
-      <h3 className="m-0 text-base lg:text-lg font-bold leading-snug break-words text-[#1f3c5c]">{title}</h3>
+      <Heading className="m-0 text-base lg:text-lg font-bold leading-snug break-words text-[#1f3c5c]">{title}</Heading>
       {lead && <p className="m-0 text-sm leading-6 text-[#1f3c5c]">{lead}</p>}
       {metrics && metrics.length > 0 && (
         <dl className="m-0 py-4 border-y border-[#1f3c5c]/25 grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] font-mono tabular-nums">
