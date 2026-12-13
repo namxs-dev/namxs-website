@@ -43,6 +43,11 @@ export const PROJECTS: Project[] = [
         note: 'Kiwipete, depth 1, classical evaluation. Before: stopped unfinished at 20M. After: ordered captures, depth cap, delta pruning.',
       },
       { label: 'Native tests', value: `67${NB}passing` },
+      {
+        label: 'In-browser search',
+        value: `about 1M${NB}nodes/sec`,
+        note: 'WebAssembly, one thread, start position to depth 12, Ryzen 9 8945HS laptop.',
+      },
     ],
     specs: [
       { label: 'Board', value: 'Bitboards, legal move generation.' },

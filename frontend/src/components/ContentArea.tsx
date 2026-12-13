@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import BentoGrid from './bento/BentoGrid';
-import BentoCard from './bento/BentoCard';
+import ChessTab from './ChessTab';
 import ProjectCard from './projects/ProjectCard';
 import SkillsPage from './pages/SkillsPage';
 import AboutPage from './pages/AboutPage';
@@ -8,13 +8,10 @@ import ContactPage from './pages/ContactPage';
 import { PROJECTS } from '../content/projects';
 import type { TabId } from '../tabs';
 
-const NOTE = 'Write-up in progress.';
-const SOON = <BentoCard title="Coming soon" span="full">{NOTE}</BentoCard>;
-
 // Record over every non-home tab: adding a TabId without content fails to compile.
 const CONTENT: Record<Exclude<TabId, 'home'>, ReactNode> = {
   projects: PROJECTS.map((p, i) => <ProjectCard key={p.id} project={p} index={String(i + 1).padStart(2, '0')} />),
-  chess: SOON,
+  chess: <ChessTab />, // Its own chunk, with the engine behind it, fetched when the tab opens
   skills: <SkillsPage />,
   about: <AboutPage />,
   contact: <ContactPage />,

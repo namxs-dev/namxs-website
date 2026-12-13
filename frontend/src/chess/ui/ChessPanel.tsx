@@ -1,0 +1,85 @@
+import Board from './Board';
+import Controls from './Controls';
+import { MoveList, Telemetry } from './Telemetry';
+import { sideToMove } from './fen';
+import { resultText, SEARCH_TIME_MS, useChessGame } from './useChessGame';
+
+/** The Chess tab: a game against the WebAssembly engine. Loaded only when the tab opens. */
+export default function ChessPanel() {
+  const chess = useChessGame();
+  const { engine, game, player, busy, problem, stalled } = chess;
+
+  const position = game.position;
+  const result = position ? resultText(position) : null;
+  const ready = engine.status === 'ready';
+  const yourTurn = ready && !busy && position?.status === 'ongoing' && sideToMove(position.fen) === player;
+  const lastMove = game.history.at(-1)?.uci ?? null;
+  const controlsDisabled = !(ready || engine.status === 'thinking');
+
+  let status: string;
+  switch (engine.status) {
+    case 'idle':
+    case 'loading':
+      status = 'Loading engine…';
+      break;
+    case 'unavailable':
+    case 'failed':
+      status = problem?.headline ?? '';
+      break;
+    case 'thinking':
+      status = `Engine is thinking (up to ${SEARCH_TIME_MS / 1000} s)…`;
+      break;
+    case 'ready':
+      status = result ?? (yourTurn ? 'Your move.' : (problem?.headline ?? 'Waiting…'));
+      break;
+    default:
+      status = engine satisfies never;
+  }
+
+  const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
+  const canRestart = engine.status === 'failed';
+
+  return (
+    <div className={`sm:col-span-12 grid min-w-0 gap-5 ${compact
+      ? '[--board:min(32rem,calc(100dvh-30.5rem))] xl:[--board:min(32rem,calc(100dvh-32.5rem))]'
+      : '[--board:min(32rem,calc(100dvh-24.5rem))] xl:[--board:min(32rem,calc(100dvh-26.5rem))]'} lg:grid-cols-[var(--board)_minmax(0,1fr)]`}>
+      <div className="grid min-w-0 content-start gap-2">
+        <Board position={position} orientation={chess.orientation} lastMove={lastMove} interactive={yourTurn} onMove={chess.play} />
+        <div className="grid gap-1 text-[#1f3c5c]">
+          <p className="m-0 text-lg font-bold leading-tight">{status}</p>
+          {problem?.detail && <p className="m-0 break-words text-xs leading-snug text-[#4b5563]">{problem.detail}</p>}
+          {(canRestart || stalled) && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {canRestart && (
+                <button type="button" onClick={chess.restart} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Restart engine</button>
+              )}
+              {stalled && (
+                <button type="button" onClick={chess.retryEngineMove} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Retry engine move</button>
+              )}
+            </div>
+          )}
+        </div>
+        {!problem && chess.message && <p className="m-0 text-sm text-[#9a3b28]">{chess.message}</p>}
+        {/* The only live region. A new key per announcement, so a repeat is read again */}
+        <p aria-live="polite" className="sr-only">
+          <span key={problem ? `problem-${problem.headline}` : chess.announcement.count}>{problem?.headline ?? chess.announcement.text}</span>
+        </p>
+      </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <p className="m-0 text-sm leading-relaxed text-[#1f3c5c]">
+          Engine compiled from C++ to WebAssembly, running in your browser. Classical evaluation.
+        </p>
+        <Telemetry line={chess.line} thinking={engine.status === 'thinking'} />
+        <MoveList startFen={game.startFen} history={game.history} />
+        <Controls
+          disabled={controlsDisabled}
+          depth={chess.depth}
+          onDepth={chess.setDepth}
+          onNewGame={chess.newGame}
+          onFlip={chess.flip}
+          onLoadFen={chess.loadFen}
+        />
+      </div>
+    </div>
+  );
+}

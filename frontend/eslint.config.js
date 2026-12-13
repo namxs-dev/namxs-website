@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'src/chess/engine/chess-engine.js']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

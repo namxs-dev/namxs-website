@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ChessError } from '../backend';
+import type { BackendState } from '../backend';
+import { EngineClient } from '../engineClient';
+import { START_FEN } from '../protocol';
+import type { Position, SearchLine } from '../protocol';
+import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
+import type { Colour } from './fen';
+
+export const SEARCH_TIME_MS = 3000;
+export const DEFAULT_DEPTH = 5;
+
+export interface PlayedMove {
+  uci: string;
+  san: string;
+}
+
+interface Game {
+  token: number; // The generation this game belongs to
+  startFen: string;
+  position: Position | null;
+  history: PlayedMove[];
+}
+
+/** A search line, with its best move also in SAN for the position the search ran on. */
+export type TelemetryLine = SearchLine & { bestMoveSan: string };
+
+/** Why the engine is not playing: a short headline, and any raw error text as detail. */
+export interface EngineProblem {
+  headline: string;
+  detail?: string;
+}
+
+const EMPTY_GAME: Game = { token: 0, startFen: START_FEN, position: null, history: [] };
+
+export function resultText(position: Position): string | null {
+  const loser = COLOUR_NAMES[sideToMove(position.fen)];
+  switch (position.status) {
+    case 'ongoing':
+      return null;
+    case 'checkmate':
+      return `Checkmate. ${loser === 'White' ? 'Black' : 'White'} wins.`;
+    case 'stalemate':
+      return 'Stalemate. Draw.';
+    case 'draw-repetition':
+      return 'Draw by threefold repetition.';
+    case 'draw-fifty-moves':
+      return 'Draw by the fifty-move rule.';
+    default:
+      return position.status satisfies never;
+  }
+}
+
+/** Why the engine cannot play at all, or null if it can. */
+export function engineProblem(state: BackendState): EngineProblem | null {
+  if (state.status === 'unavailable') {
+    return { headline: 'The engine cannot run in this browser.', detail: state.error.message };
+  }
+  if (state.status === 'failed') return { headline: 'The engine stopped.', detail: state.error.message };
+  return null;
+}
+
+/** One game against the in-browser engine. */
+export function useChessGame() {
+  const [client] = useState(() => new EngineClient());
+  const engine = useSyncExternalStore(client.subscribe, client.getState);
+  const [game, setGameState] = useState<Game>(EMPTY_GAME);
+  const [player, setPlayer] = useState<Colour>('w');
+  const [orientation, setOrientation] = useState<Colour>('w'); // Colour at the bottom
+  const [depth, setDepth] = useState(DEFAULT_DEPTH);
+  const [line, setLine] = useState<TelemetryLine | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
+  const [busy, setBusy] = useState(false);
+  const gameRef = useRef(game); // Read by async steps, which outlive their render
+  const generation = useRef(0); // Bumped by every new game, so work for an older one is dropped
+  const busyToken = useRef<number | null>(null);
+
+  const setGame = (next: Game) => {
+    gameRef.current = next;
+    setGameState(next);
+  };
+  // The count makes a repeated identical text a new announcement
+  const announce = (text: string) => setAnnouncement((a) => ({ text, count: a.count + 1 }));
+
+  const report = (error: unknown, token: number) => {
+    if (token !== generation.current) return;
+    if (error instanceof ChessError && error.code === 'cancelled') return;
+    if (engineProblem(client.getState())) return; // The status line already says it
+    const text = error instanceof Error ? error.message : String(error);
+    setMessage(text);
+    announce(text);
+  };
+
+  /** Runs one step of the game; moves are ignored until it settles. */
+  const run = async (token: number, step: () => Promise<void>) => {
+    busyToken.current = token;
+    setBusy(true);
+    try {
+      await step();
+    } catch (error) {
+      report(error, token);
+    } finally {
+      if (busyToken.current === token) {
+        busyToken.current = null;
+        setBusy(false);
+      }
+    }
+  };
+
+  const record = (before: Position, uci: string, after: Position) => {
+    const current = gameRef.current;
+    const san = toSan(before, uci, after);
+    setGame({ ...current, position: after, history: [...current.history, { uci, san }] });
+    const result = resultText(after);
+    announce(`${COLOUR_NAMES[sideToMove(before.fen)]} plays ${san}.${result ? ` ${result}` : ''}`);
+  };
+
+  const engineMove = async (token: number, me: Colour) => {
+    const before = gameRef.current.position;
+    if (!before || before.status !== 'ongoing' || sideToMove(before.fen) === me) return;
+    const result = await client.search({
+      depth,
+      timeMs: SEARCH_TIME_MS,
+      onProgress: (next) => {
+        if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
+      },
+    });
+    if (token !== generation.current) return;
+    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
+    const after = await client.applyMove(result.bestMove);
+    if (token !== generation.current) return;
+    record(before, result.bestMove, after);
+    // Played now, so the SAN can carry its check or mate suffix
+    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove, after) });
+  };
+
+  const begin = (load: () => Promise<Position>, me: Colour, orient: boolean) => {
+    const token = ++generation.current;
+    setMessage(null);
+    return run(token, async () => {
+      let side = me;
+      try {
+        const position = await load();
+        if (token !== generation.current) return;
+        setGame({ token, startFen: position.fen, position, history: [] });
+        setPlayer(me);
+        setLine(null);
+        if (orient) setOrientation(me);
+        announce(`New game. You play ${COLOUR_NAMES[me]}.`);
+      } catch (error) {
+        report(error, token);
+        if (token !== generation.current || !gameRef.current.position) return;
+        // The engine kept the old game, so carry on with it, including its own move
+        setGame({ ...gameRef.current, token });
+        side = player;
+      }
+      await engineMove(token, side);
+    });
+  };
+
+  const newGame = (me: Colour = player) => begin(() => client.newGame(), me, true);
+
+  const loadFen = (fen: string) => {
+    const text = fen.trim();
+    if (!looksLikeFen(text)) {
+      const error = `"${text}" is not a valid FEN.`;
+      setMessage(error);
+      announce(error);
+      return;
+    }
+    void begin(() => client.setPosition(text), player, false);
+  };
+
+  const play = (uci: string) => {
+    const { token, position: before } = gameRef.current;
+    if (!before || busyToken.current !== null || token !== generation.current) return;
+    if (client.getState().status !== 'ready' || sideToMove(before.fen) !== player) return;
+    void run(token, async () => {
+      setMessage(null);
+      const after = await client.applyMove(uci);
+      if (token !== generation.current) return;
+      record(before, uci, after);
+      await engineMove(token, player);
+    });
+  };
+
+  /** After a failed or timed-out search on the engine's turn. */
+  const retryEngineMove = () => {
+    const { token } = gameRef.current;
+    if (busyToken.current !== null || token !== generation.current) return;
+    setMessage(null);
+    void run(token, () => engineMove(token, player));
+  };
+
+  /** Restarts the engine with the same game, or a new game if that fails. */
+  const restart = () => {
+    if (busyToken.current !== null) return;
+    const { token, startFen, history } = gameRef.current;
+    setMessage(null);
+    void run(token, async () => {
+      try {
+        await client.init();
+        const position = await client.setPosition(startFen, history.map((m) => m.uci));
+        if (token !== generation.current) return;
+        setGame({ ...gameRef.current, position });
+        announce('Engine restarted. The game continues.');
+      } catch {
+        if (token !== generation.current) return;
+        client.dispose();
+        await client.init();
+        void begin(() => client.newGame(), player, true);
+        return;
+      }
+      await engineMove(token, player);
+    });
+  };
+
+  // Engine problems first; otherwise the engine's turn with nobody searching, after a search error
+  const position = game.position;
+  const stalled =
+    engine.status === 'ready' && !busy && position?.status === 'ongoing' && sideToMove(position.fen) !== player;
+  const problem: EngineProblem | null =
+    engineProblem(engine) ?? (stalled ? { headline: 'The engine has not moved.', detail: message ?? undefined } : null);
+
+  const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
+
+  useEffect(() => {
+    const token = generation.current;
+    client.init().then(
+      () => begin(() => client.newGame(), 'w', true),
+      (error: unknown) => report(error, token),
+    );
+    return () => client.dispose();
+    // Start once per mount; begin and report only use the stable client
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client]);
+
+  return {
+    engine, game, player, orientation, depth, setDepth, line, message, announcement, busy, problem, stalled,
+    newGame, loadFen, play, retryEngineMove, restart, flip,
+  };
+}
