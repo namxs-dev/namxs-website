@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChessError } from '../backend';
 import type { BackendState } from '../backend';
+import { bookMove, openingName } from '../book';
 import { EngineClient } from '../engineClient';
 import { START_FEN } from '../protocol';
 import type { Position, SearchLine } from '../protocol';
@@ -25,6 +26,11 @@ interface Game {
 
 /** A search line, with its best move also in SAN for the position the search ran on. */
 export type TelemetryLine = SearchLine & { bestMoveSan: string };
+
+/** The engine's last move came from the opening book; `name` is the opening it reached, if known. */
+export interface BookPlay {
+  name: string | null;
+}
 
 /** Why the engine is not playing: a short headline, and any raw error text as detail. */
 export interface EngineProblem {
@@ -70,6 +76,7 @@ export function useChessGame() {
   const [orientation, setOrientation] = useState<Colour>('w'); // Colour at the bottom
   const [depth, setDepth] = useState(DEFAULT_DEPTH);
   const [line, setLine] = useState<TelemetryLine | null>(null);
+  const [book, setBook] = useState<BookPlay | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
   const [busy, setBusy] = useState(false);
@@ -146,29 +153,48 @@ export function useChessGame() {
     announce(`${COLOUR_NAMES[sideToMove(before.fen)]} plays ${san}.${result ? ` ${result}` : ''}`);
   };
 
+  /** A book move for the current game, only from the start position and only if legal. */
+  const fromBook = (before: Position) => {
+    const { startFen, history } = gameRef.current;
+    if (startFen !== START_FEN) return null;
+    const hit = bookMove(history.map((m) => m.uci));
+    return hit && before.legalMoves.includes(hit.move) ? hit : null;
+  };
+
   const engineMove = async (token: number, me: Colour) => {
     const before = gameRef.current.position;
     if (!before || before.status !== 'ongoing' || sideToMove(before.fen) === me) return;
     const started = performance.now();
     setEngineTurnToken(token);
     try {
-      const result = await client.search({
-        depth,
-        timeMs: SEARCH_TIME_MS,
-        onProgress: (next) => {
-          if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
-        },
-      });
-      if (token !== generation.current) return;
-      setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
+      const hit = fromBook(before);
+      let result: SearchLine | null = null;
+      let move: string;
+      if (hit) {
+        move = hit.move;
+        setLine(null); // No search ran, so no search numbers to show
+        setBook({ name: hit.name });
+      } else {
+        setBook(null);
+        result = await client.search({
+          depth,
+          timeMs: SEARCH_TIME_MS,
+          onProgress: (next) => {
+            if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
+          },
+        });
+        if (token !== generation.current) return;
+        setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
+        move = result.bestMove;
+      }
       // Presentation only: the telemetry above keeps the real search time
       await pace(paceDelay(performance.now() - started));
       if (token !== generation.current) return;
-      const after = await client.applyMove(result.bestMove);
+      const after = await client.applyMove(move);
       if (token !== generation.current) return;
-      record(before, result.bestMove, after);
+      record(before, move, after);
       // Played now, so the SAN can carry its check or mate suffix
-      setLine({ ...result, bestMoveSan: toSan(before, result.bestMove, after) });
+      if (result) setLine({ ...result, bestMoveSan: toSan(before, move, after) });
     } finally {
       endEngineTurn(token);
     }
@@ -186,6 +212,7 @@ export function useChessGame() {
         setGame({ token, startFen: position.fen, position, history: [] });
         setPlayer(me);
         setLine(null);
+        setBook(null);
         if (orient) setOrientation(me);
         announce(`New game. You play ${COLOUR_NAMES[me]}.`);
       } catch (error) {
@@ -220,6 +247,7 @@ export function useChessGame() {
     void run(token, async () => {
       try {
         setMessage(null);
+        setBook(null); // The engine's reply may not come from the book
         const after = await client.applyMove(uci);
         if (token !== generation.current) return;
         record(before, uci, after);
@@ -271,6 +299,9 @@ export function useChessGame() {
   // From the engine's search until its move is shown, including the pacing wait
   const engineTurn = engineTurnToken !== null && engineTurnToken === game.token;
 
+  // From the start position only; keeps the last known name once the game leaves the book
+  const opening = game.startFen === START_FEN ? openingName(game.history.map((m) => m.uci)) : null;
+
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
@@ -288,7 +319,7 @@ export function useChessGame() {
   }, [client]);
 
   return {
-    engine, game, player, orientation, depth, setDepth, line, message, announcement, busy, problem, stalled,
+    engine, game, player, orientation, depth, setDepth, line, book, opening, message, announcement, busy, problem, stalled,
     engineTurn,
     newGame, loadFen, play, retryEngineMove, restart, flip,
   };

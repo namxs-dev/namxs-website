@@ -1,6 +1,6 @@
 import type { SearchLine, WhiteScore } from '../protocol';
 import { fullmoveNumber, sideToMove } from './fen';
-import type { PlayedMove } from './useChessGame';
+import type { BookPlay, PlayedMove } from './useChessGame';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 
@@ -14,8 +14,8 @@ const formatTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms 
 
 const count = (n: number) => Math.round(n).toLocaleString('en-US');
 
-/** The engine's latest completed depth. */
-export function Telemetry({ line, thinking, note }: { line: (SearchLine & { bestMoveSan?: string }) | null; thinking: boolean; note?: string }) {
+/** The engine's latest completed depth, or that its last move came from the opening book. */
+export function Telemetry({ line, book, thinking, note }: { line: (SearchLine & { bestMoveSan?: string }) | null; book: BookPlay | null; thinking: boolean; note?: string }) {
   const rows: [string, string][] = line
     ? [
         ['Depth', String(line.depth)],
@@ -29,11 +29,17 @@ export function Telemetry({ line, thinking, note }: { line: (SearchLine & { best
   return (
     <section aria-label="Engine search" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`} title="Scores are from White's point of view">{thinking ? 'Engine thinking…' : 'Last search'}<span className="sr-only"> (scores from White's point of view)</span></p>
+        {book ? (
+          <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`}>Opening book</p>
+        ) : (
+          <p className={`${LABEL} m-0 shrink-0 whitespace-nowrap`} title="Scores are from White's point of view">{thinking ? 'Engine thinking…' : 'Last search'}<span className="sr-only"> (scores from White's point of view)</span></p>
+        )}
         {/* Visual only: the full sentence is in the page for screen readers */}
         {note && <span aria-hidden="true" className="hidden min-w-0 truncate text-xs text-[#4b5563] lg:inline">{note}</span>}
       </div>
-      {rows.length === 0 ? (
+      {book ? (
+        <p className="m-0 truncate text-sm text-[#1f3c5c]" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
+      ) : rows.length === 0 ? (
         <p className="m-0 text-sm text-[#4b5563]">No search yet.</p>
       ) : (
         // One row from lg; an extreme value wraps to a second row instead of overlapping
@@ -51,7 +57,7 @@ export function Telemetry({ line, thinking, note }: { line: (SearchLine & { best
 }
 
 /** Numbered moves; a game from a FEN may start with Black's move. */
-export function MoveList({ startFen, history }: { startFen: string; history: PlayedMove[] }) {
+export function MoveList({ startFen, history, opening }: { startFen: string; history: PlayedMove[]; opening: string | null }) {
   const blackFirst = sideToMove(startFen) === 'b';
   const first = fullmoveNumber(startFen);
   const cells = blackFirst ? [null, ...history] : history;
@@ -60,7 +66,10 @@ export function MoveList({ startFen, history }: { startFen: string; history: Pla
     // From lg the list has no height of its own (h-0 + grow): it fills the space the board
     // leaves beside it and scrolls, instead of making the column taller than the board.
     <section aria-label="Moves" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3 lg:flex lg:grow lg:flex-col">
-      <p className={`${LABEL} mb-2`}>Moves</p>
+      {/* One line; a long name is cut visually but stays whole in the text and the tooltip */}
+      <p className={`${LABEL} mb-2 truncate`} title={opening ?? undefined}>
+        Moves{opening && <span className="normal-case tracking-normal"> · {opening}</span>}
+      </p>
       {history.length === 0 ? (
         <p className="m-0 min-h-16 text-sm text-[#4b5563] lg:min-h-10">No moves yet.</p>
       ) : (

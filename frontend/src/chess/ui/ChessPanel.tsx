@@ -42,6 +42,8 @@ export default function ChessPanel() {
 
   // The move stays hidden until it is played; the rest of the line is live telemetry
   const line = engineTurn && chess.line ? { ...chess.line, bestMoveSan: '…' } : chess.line;
+  // Likewise the opening a book move reaches
+  const book = engineTurn && chess.book ? { name: null } : chess.book;
 
   const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
   const canRestart = engine.status === 'failed';
@@ -78,8 +80,8 @@ export default function ChessPanel() {
       <div className="flex min-w-0 flex-col gap-3">
         {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
         <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
-        <Telemetry line={line} thinking={engineTurn} note="C++ → WASM · classical eval" />
-        <MoveList startFen={game.startFen} history={game.history} />
+        <Telemetry line={line} book={book} thinking={engineTurn} note="C++ → WASM · classical eval" />
+        <MoveList startFen={game.startFen} history={game.history} opening={chess.opening} />
         <Controls
           disabled={controlsDisabled}
           depth={chess.depth}
