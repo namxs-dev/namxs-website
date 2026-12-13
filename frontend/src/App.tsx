@@ -2,27 +2,39 @@
 import Antigravity from './components/Antigravity'
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
-import LoadingScreen from './components/LoadingScreen'
+import LoadingScreen, { LOAD_MS } from './components/LoadingScreen'
 
 import { useState, useLayoutEffect, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [isLoading, setIsLoading] = useState(true);
+  const [springing, setSpringing] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const springTimer = useRef<number>(0);
+  // Only tab changes spring; resize and font re-measures snap.
+  const selectTab = (id: string) => {
+    setSpringing(true);
+    setActiveTab(id);
+    window.clearTimeout(springTimer.current);
+    springTimer.current = window.setTimeout(() => setSpringing(false), 700);
+  };
+  useEffect(() => () => window.clearTimeout(springTimer.current), []);
 
   // Refs to measure real rendered heights before the first paint
   const brandHeroRef = useRef<HTMLDivElement>(null);
   const navRef       = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState({ vh: 800, heroH: 180, navH: 60 });
+  const [dims, setDims] = useState({ vw: 1280, vh: 800, heroH: 180, navH: 60 });
 
   useEffect(() => {
-    // Artificial delay to show off the premium loader and ensure 3D is ready
+    // Short intro: mark draws on (~300 ms), then a ~250 ms fade-out exit
     document.body.classList.add('loading');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer = setTimeout(() => {
       setIsLoading(false);
       document.body.classList.remove('loading');
-    }, 2500);
+    }, reduced ? 0 : LOAD_MS);
     return () => {
       clearTimeout(timer);
       document.body.classList.remove('loading');
@@ -30,19 +42,30 @@ function App() {
   }, []);
 
   useLayoutEffect(() => {
-    const measure = () => setDims({
-      vh:    window.innerHeight,
-      heroH: brandHeroRef.current?.offsetHeight ?? 180,
-      navH:  navRef.current?.offsetHeight       ?? 60,
+    const measure = () => setDims(prev => {
+      const next = {
+        vw:    window.innerWidth,
+        vh:    window.innerHeight,
+        heroH: brandHeroRef.current?.offsetHeight ?? 180,
+        navH:  navRef.current?.offsetHeight       ?? 60,
+      };
+      return prev.vw === next.vw && prev.vh === next.vh && prev.heroH === next.heroH && prev.navH === next.navH ? prev : next;
     });
     measure();
+    const ro = new ResizeObserver(measure);
+    if (brandHeroRef.current) ro.observe(brandHeroRef.current);
+    if (navRef.current) ro.observe(navRef.current);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [activeTab]);
+    document.fonts?.ready.then(measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   const isHome = activeTab === 'home';
-  const spring = { type: 'spring' as const, bounce: 0, duration: 0.6 };
-  const { vh, heroH, navH } = dims;
+  const spring = springing && !reducedMotion ? { type: 'spring' as const, bounce: 0, duration: 0.6 } : { duration: 0 };
+  const { vw, vh, heroH, navH } = dims;
 
   // ── Home state ──────────────────────────────────────────────
   // Slightly above vertical centre (~44% of vh) — proportional on all screens
@@ -55,7 +78,7 @@ function App() {
 
   // Content area sits between the two fixed elements in tab state
   const contentTop    = heroTabY + heroH + 4;   // 4 px below hero bottom
-  const contentBottom = navH + 24;              // 8 px above nav top
+  const contentBottom = navH + 24 + (vw < 640 ? 8 : 0);              // 8 px above nav top
 
   return (
     <div className="relative w-full h-[100dvh] bg-[#f9f4e8] overflow-hidden text-[#1f3c5c] font-sans">
@@ -90,6 +113,7 @@ function App() {
       <motion.div
         ref={brandHeroRef}
         className="fixed top-0 left-0 right-0 z-10 flex justify-center pointer-events-none"
+        initial={false}
         animate={{ 
           y: isHome ? heroHomeY : heroTabY,
           opacity: 1 
@@ -106,7 +130,7 @@ function App() {
         {!isHome && !isLoading && (
           <motion.div
             key={activeTab}
-            className="fixed z-10 w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto custom-scrollbar pointer-events-auto bg-[#f9f4e8]/90 backdrop-blur-3xl border border-white/50 rounded-[3rem] shadow-2xl"
+            className="fixed z-10 w-[calc(100vw-2rem)] max-w-5xl overflow-y-auto custom-scrollbar pointer-events-auto bg-[#f9f4e8]/90 backdrop-blur-3xl border border-[#1f3c5c]/20 rounded-[3rem] shadow-[0_8px_28px_rgba(31,60,92,0.10)]"
             style={{ top: contentTop, bottom: contentBottom, left: '50%', x: '-50%' }}
             initial={{ opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
@@ -137,13 +161,14 @@ function App() {
       <motion.div
         ref={navRef}
         className="fixed top-0 left-0 right-0 z-20 flex justify-center pointer-events-none"
+        initial={false}
         animate={{ 
           y: isHome ? navHomeY : navTabY,
-          opacity: 1 
+          opacity: isLoading ? 0 : 1 
         }}
-        transition={spring}
+        transition={{ ...spring, opacity: { duration: 0.25 } }}
       >
-        <Navigation activeTab={activeTab} onTabSelect={setActiveTab} />
+        <Navigation activeTab={activeTab} onTabSelect={selectTab} />
       </motion.div>
 
     </div>

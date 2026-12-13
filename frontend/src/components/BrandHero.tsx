@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 // @ts-expect-error - ReactBits components are raw JSX and lack TypeScript definitions
 import ClickSpark from './ClickSpark';
+import SnoutMark from './SnoutMark';
 
 interface BrandHeroProps {
   isHome?: boolean;
@@ -23,9 +24,9 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
         easing="ease-out"
       >
         <div className={`flex flex-col items-center justify-center ${
-          isHome ? 'pt-8 pb-6 px-16' : 'pt-1 pb-0 px-8'
+          isHome ? 'pt-8 pb-6 px-4 sm:px-16' : 'pt-1 pb-0 px-8'
         }`}>
-          <AnimatePresence mode="popLayout">
+          <AnimatePresence mode="popLayout" initial={false}>
             {isHome && (
               <motion.div 
                 key="logo"
@@ -39,13 +40,12 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
                   opacity: 0, 
                   transition: { duration: 0 } // Instant vanish
                 }}
-                className="bg-[#f9f4e8] pointer-events-auto p-1 rounded-full cursor-pointer hover:scale-110 active:scale-95 transition-transform duration-300 relative z-10 -mb-8"
+                className="pointer-events-auto p-1 cursor-pointer active:scale-95 transition-transform duration-300 relative z-10 -mb-8"
               >
-                <img 
-                  src="/logos/logo.svg" 
-                  alt="Kymahns Logo" 
-                  className="w-32 h-32 object-contain select-none rounded-full"
-                  draggable={false}
+                <SnoutMark
+                  title="namxs logo"
+                  strokeWidth={0.47}
+                  className="w-32 h-32 select-none text-[#1f3c5c]"
                 />
               </motion.div>
             )}
@@ -56,10 +56,10 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
             draggable={false}
           >
             <h1 
-              className="text-8xl md:text-9xl font-extrabold text-[#1f3c5c] select-none pointer-events-none tracking-tight leading-none"
+              className="wordmark select-none pointer-events-none"
               draggable={false}
             >
-              Kymahns
+              namxs
             </h1>
           </div>
         </div>
