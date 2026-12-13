@@ -9,6 +9,7 @@ import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
 import { paceDelay } from './pace';
 import { appendLine } from './searchLog';
+import { useBenchmark } from './useBenchmark';
 
 export const SEARCH_TIME_MS = 3000;
 export const DEFAULT_DEPTH = 5;
@@ -94,6 +95,9 @@ export function useChessGame() {
   };
   // The count makes a repeated identical text a new announcement
   const announce = (text: string) => setAnnouncement((a) => ({ text, count: a.count + 1 }));
+  // The benchmark runs on its own engine; the game waits, so the two do not share the CPU
+  const bench = useBenchmark(announce);
+  const benching = bench.state.phase === 'running';
 
   const report = (error: unknown, token: number) => {
     if (token !== generation.current) return;
@@ -256,7 +260,7 @@ export function useChessGame() {
 
   const play = (uci: string) => {
     const { token, position: before } = gameRef.current;
-    if (!before || busyToken.current !== null || token !== generation.current) return;
+    if (!before || benching || busyToken.current !== null || token !== generation.current) return;
     if (client.getState().status !== 'ready' || sideToMove(before.fen) !== player) return;
     setEngineTurnToken(token); // Reads as the engine's turn from the moment the move is submitted
     void run(token, async () => {
@@ -276,14 +280,14 @@ export function useChessGame() {
   /** After a failed or timed-out search on the engine's turn. */
   const retryEngineMove = () => {
     const { token } = gameRef.current;
-    if (busyToken.current !== null || token !== generation.current) return;
+    if (benching || busyToken.current !== null || token !== generation.current) return;
     setMessage(null);
     void run(token, () => engineMove(token, player));
   };
 
   /** Restarts the engine with the same game, or a new game if that fails. */
   const restart = () => {
-    if (busyToken.current !== null) return;
+    if (benching || busyToken.current !== null) return;
     const { token, startFen, history } = gameRef.current;
     setMessage(null);
     void run(token, async () => {
@@ -335,7 +339,7 @@ export function useChessGame() {
 
   return {
     engine, game, player, orientation, depth, setDepth, line, lines, book, opening, message, announcement, busy, problem, stalled,
-    engineTurn,
+    engineTurn, bench, benching,
     newGame, loadFen, play, retryEngineMove, restart, flip, announce,
   };
 }

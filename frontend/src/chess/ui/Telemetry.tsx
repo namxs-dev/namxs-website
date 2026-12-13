@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import type { WhiteScore } from '../protocol';
 import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
-import { NPS_MIN_SAMPLE_MS, throughput } from './searchLog';
+import { formatCount as count, formatTime, NPS_MIN_SAMPLE_MS, throughput } from './searchLog';
 import type { BookPlay, PlayedMove, TelemetryLine } from './useChessGame';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
@@ -12,10 +12,6 @@ function formatScore(score: WhiteScore): string {
   const pawns = score.whiteCentipawns / 100;
   return `${pawns > 0 ? '+' : ''}${pawns.toFixed(2).replace('-', '\u2212')}`;
 }
-
-const formatTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
-
-const count = (n: number) => Math.round(n).toLocaleString('en-US');
 
 const NUMERIC_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
 const TEXT_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-left font-normal';

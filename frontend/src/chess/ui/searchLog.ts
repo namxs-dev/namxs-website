@@ -13,3 +13,9 @@ export function throughput(line: Pick<SearchLine, 'nodes' | 'elapsedMs'>): numbe
 export function appendLine<T extends { depth: number }>(lines: readonly T[], line: T): T[] {
   return [...lines.filter((l) => l.depth !== line.depth), line].sort((a, b) => a.depth - b.depth);
 }
+
+/** Milliseconds under a second, seconds to two places from there. */
+export const formatTime = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
+
+/** A whole count with thousands separators. */
+export const formatCount = (n: number) => Math.round(n).toLocaleString('en-US');
