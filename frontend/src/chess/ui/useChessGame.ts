@@ -321,6 +321,6 @@ export function useChessGame() {
   return {
     engine, game, player, orientation, depth, setDepth, line, book, opening, message, announcement, busy, problem, stalled,
     engineTurn,
-    newGame, loadFen, play, retryEngineMove, restart, flip,
+    newGame, loadFen, play, retryEngineMove, restart, flip, announce,
   };
 }

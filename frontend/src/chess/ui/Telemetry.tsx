@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { SearchLine, WhiteScore } from '../protocol';
+import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
 import type { BookPlay, PlayedMove } from './useChessGame';
 
@@ -56,8 +58,22 @@ export function Telemetry({ line, book, thinking, note }: { line: (SearchLine & 
   );
 }
 
+interface MoveListProps {
+  startFen: string;
+  history: PlayedMove[];
+  opening: string | null;
+  fen: string | null; // The current position, if any
+  pgn: () => string;
+  onCopied: (text: string) => void; // Announces the outcome
+}
+
 /** Numbered moves; a game from a FEN may start with Black's move. */
-export function MoveList({ startFen, history, opening }: { startFen: string; history: PlayedMove[]; opening: string | null }) {
+export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: MoveListProps) {
+  const [copyFailed, setCopyFailed] = useState(false);
+  const copied = (what: string) => (ok: boolean) => {
+    setCopyFailed(!ok);
+    onCopied(ok ? `${what} copied.` : `Could not copy the ${what}.`);
+  };
   const blackFirst = sideToMove(startFen) === 'b';
   const first = fullmoveNumber(startFen);
   const cells = blackFirst ? [null, ...history] : history;
@@ -66,10 +82,18 @@ export function MoveList({ startFen, history, opening }: { startFen: string; his
     // From lg the list has no height of its own (h-0 + grow): it fills the space the board
     // leaves beside it and scrolls, instead of making the column taller than the board.
     <section aria-label="Moves" className="rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3 lg:flex lg:grow lg:flex-col">
-      {/* One line; a long name is cut visually but stays whole in the text and the tooltip */}
-      <p className={`${LABEL} mb-2 truncate`} title={opening ?? undefined}>
-        Moves{opening && <span className="normal-case tracking-normal"> · {opening}</span>}
-      </p>
+      {/* One line; a long name is cut visually but stays whole in the text and the tooltip.
+          The buttons' negative margin keeps the row at the label's height (24px - 2 * 4px). */}
+      <div className="mb-2 flex items-center gap-2">
+        <p className={`${LABEL} m-0 min-w-0 flex-1 truncate`} title={opening ?? undefined}>
+          Moves{opening && <span className="normal-case tracking-normal"> · {opening}</span>}
+        </p>
+        <div className="flex shrink-0 gap-1 -my-1">
+          <CopyButton label="FEN" disabled={!fen} text={() => fen ?? ''} onResult={copied('FEN')} />
+          <CopyButton label="PGN" disabled={!fen} text={pgn} onResult={copied('PGN')} />
+        </div>
+      </div>
+      {copyFailed && <p className="m-0 mb-2 text-xs text-[#9a3b28]">Your browser blocked the clipboard.</p>}
       {history.length === 0 ? (
         <p className="m-0 min-h-16 text-sm text-[#4b5563] lg:min-h-10">No moves yet.</p>
       ) : (

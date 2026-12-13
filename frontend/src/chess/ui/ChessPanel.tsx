@@ -2,6 +2,7 @@ import Board from './Board';
 import Controls from './Controls';
 import { MoveList, Telemetry } from './Telemetry';
 import { sideToMove } from './fen';
+import { pgnResult, playerNames, toPgn } from './pgn';
 import { resultText, SEARCH_TIME_MS, useChessGame } from './useChessGame';
 
 const INTRO = 'Engine compiled from C++ to WebAssembly, running in your browser. Classical evaluation.';
@@ -45,6 +46,12 @@ export default function ChessPanel() {
   // Likewise the opening a book move reaches
   const book = engineTurn && chess.book ? { name: null } : chess.book;
 
+  // Built on demand: the Date tag is the day of copying
+  const pgn = () =>
+    position
+      ? toPgn({ startFen: game.startFen, history: game.history, result: pgnResult(position), opening: chess.opening, date: new Date(), ...playerNames(player) })
+      : '';
+
   const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
   const canRestart = engine.status === 'failed';
 
@@ -81,7 +88,8 @@ export default function ChessPanel() {
         {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
         <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
         <Telemetry line={line} book={book} thinking={engineTurn} note="C++ → WASM · classical eval" />
-        <MoveList startFen={game.startFen} history={game.history} opening={chess.opening} />
+        <MoveList startFen={game.startFen} history={game.history} opening={chess.opening}
+          fen={position?.fen ?? null} pgn={pgn} onCopied={chess.announce} />
         <Controls
           disabled={controlsDisabled}
           depth={chess.depth}
