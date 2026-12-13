@@ -1,0 +1,116 @@
+import type { Metric, Span } from '../components/bento/BentoCard';
+
+export type DiagramId = 'engine' | 'kv' | 'db' | 'homelab';
+
+export interface Spec {
+  label: string;
+  /** An array renders as separate short lines. */
+  value: string | string[];
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  span: Span;
+  /** Language or platform, shown top right. */
+  tech: string;
+  /** "In progress" or "Planned"; omitted when the project is simply described. */
+  status?: string;
+  purpose: string;
+  diagram: DiagramId;
+  specs: Spec[];
+  /** Unfinished or caveat text, shown set apart from the specs. */
+  note?: string;
+  metrics: Metric[];
+  /** Quiet line at the bottom, e.g. why there is no link. */
+  availability?: string;
+}
+
+const NB = '\u00a0'; // keeps number-unit pairs on one line
+
+export const PROJECTS: Project[] = [
+  {
+    id: 'chess-nn-eval',
+    title: 'chess-nn-eval',
+    span: 'full',
+    tech: 'C++20',
+    purpose: 'UCI chess engine, written from scratch.',
+    diagram: 'engine',
+    metrics: [
+      {
+        label: 'Quiescence',
+        value: `>20M → 5,086${NB}nodes`,
+        note: 'Kiwipete, depth 1, classical evaluation. Before: stopped unfinished at 20M. After: ordered captures, depth cap, delta pruning.',
+      },
+      { label: 'Native tests', value: `67${NB}passing` },
+    ],
+    specs: [
+      { label: 'Board', value: 'Bitboards, legal move generation.' },
+      {
+        label: 'Search',
+        value: 'Iterative-deepening alpha-beta, Zobrist transposition table, null-move pruning, late-move reductions.',
+      },
+      {
+        label: 'Evaluator',
+        value: `768 → 128 ReLU → 1 float network. NumPy training pipeline written from scratch; raw weights loaded in C++.`,
+      },
+    ],
+    note: 'The browser build uses the classical evaluation while the network is retrained.',
+    availability: 'Private repo',
+  },
+  {
+    id: 'distributed-kv-store',
+    title: 'distributed-kv-store',
+    span: 'full',
+    tech: 'C++20',
+    status: 'In progress',
+    purpose: 'A replicated key-value store, being built on Raft.',
+    diagram: 'kv',
+    metrics: [
+      { label: 'Target: throughput', value: `10K+${NB}ops/sec`, note: `Three${NB}nodes. Not measured.` },
+      { label: 'Target: latency', value: `<20${NB}ms`, note: 'Median replication. Not measured.' },
+    ],
+    specs: [
+      {
+        label: 'Done',
+        value: [
+          'Sharded map, lock striping (std::shared_mutex)',
+          'Append-only write-ahead log, CRC32, crash recovery',
+          'Raft binary RPC framing, leader election with randomised timeouts, heartbeats',
+        ],
+      },
+      { label: 'Next', value: 'Persist Raft term, vote and log. Log replication, TCP transport, fault injection, benchmark driver.' },
+    ],
+    availability: 'Private repo',
+  },
+  {
+    id: 'relational-db-engine',
+    title: 'Relational DB engine',
+    span: 'half',
+    tech: 'C++',
+    purpose: 'An embedded SQL engine.',
+    diagram: 'db',
+    metrics: [],
+    specs: [
+      { label: 'Query', value: 'SQL parser and executor. Sequential scan or index scan.' },
+      { label: 'Storage', value: 'Page-based persistent storage, buffer pool with LRU eviction.' },
+      { label: 'Index', value: 'B+ tree. A lookup descends from the root to a leaf.' },
+    ],
+    availability: 'Unpublished local project',
+  },
+  {
+    id: 'homelab',
+    title: 'Homelab',
+    span: 'half',
+    tech: 'Linux',
+    status: 'Planned',
+    purpose: 'A single-box home server, not deployed yet.',
+    diagram: 'homelab',
+    metrics: [],
+    specs: [
+      { label: 'Hardware', value: `Dell OptiPlex 3080 Micro, i5-10500T (6${NB}cores, 12${NB}threads), 32${NB}GB DDR4.` },
+      { label: 'Setup', value: 'Linux, Docker Compose, reverse proxy.' },
+      { label: 'Services', value: 'namxs.com, C++ chess inference endpoint, Jellyfin / Plex, Immich, private Minecraft server.' },
+    ],
+  },
+];

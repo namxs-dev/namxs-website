@@ -1,23 +1,16 @@
 import type { ReactNode } from 'react';
 import BentoGrid from './bento/BentoGrid';
 import BentoCard from './bento/BentoCard';
+import ProjectCard from './projects/ProjectCard';
+import { PROJECTS } from '../content/projects';
 import type { TabId } from '../tabs';
 
 const NOTE = 'Write-up in progress.';
 const SOON = <BentoCard title="Coming soon" span="full">{NOTE}</BentoCard>;
 
-const PROJECTS = [
-  { title: 'chess-nn-eval', span: 'wide' },
-  { title: 'distributed-kv-store', span: 'narrow' },
-  { title: 'Relational DB engine', span: 'narrow' },
-  { title: 'Homelab', span: 'wide' },
-] as const;
-
 // Record over every non-home tab: adding a TabId without content fails to compile.
 const CONTENT: Record<Exclude<TabId, 'home'>, ReactNode> = {
-  projects: PROJECTS.map((p, i) => (
-    <BentoCard key={p.title} title={p.title} span={p.span} index={String(i + 1).padStart(2, '0')}>{NOTE}</BentoCard>
-  )),
+  projects: PROJECTS.map((p, i) => <ProjectCard key={p.id} project={p} index={String(i + 1).padStart(2, '0')} />),
   chess: SOON,
   skills: SOON,
   about: SOON,
