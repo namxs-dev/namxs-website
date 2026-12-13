@@ -63,6 +63,7 @@ export class EngineClient implements ChessBackend {
   private worker: Worker | null = null;
   private boot: Boot | null = null; // Set while the engine is loading
   private everReady = false;
+  private notifying = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private game = { fen: START_FEN, moves: [] as string[] };
   private nextRequestId = 1;
@@ -335,7 +336,14 @@ export class EngineClient implements ChessBackend {
   private setState(next: BackendState): void {
     if (next.status === this.state.status && !('error' in next)) return;
     this.state = next;
-    for (const listener of [...this.listeners]) listener();
+    // Deferred, so a listener that calls back in cannot slip a request between a
+    // cancel and the request that caused it
+    if (this.notifying) return;
+    this.notifying = true;
+    queueMicrotask(() => {
+      this.notifying = false;
+      for (const listener of [...this.listeners]) listener();
+    });
   }
 }
 

@@ -34,18 +34,30 @@ export interface SearchLine {
   nodesPerSecond: number | null; // null while too little time has passed to tell
 }
 
-export type ChessErrorCode =
-  | 'unsupported' // No Worker or WebAssembly in this browser
-  | 'load-failed'
-  | 'api-version'
-  | 'engine-fault'
-  | 'bad-request'
-  | 'not-ready'
-  | 'invalid-fen'
-  | 'illegal-move'
-  | 'game-over'
-  | 'timeout'
-  | 'cancelled';
+export const CHESS_ERROR_CODES = [
+  'unsupported', // No Worker or WebAssembly in this browser
+  'load-failed',
+  'api-version',
+  'engine-fault',
+  'bad-request',
+  'not-ready',
+  'invalid-fen',
+  'illegal-move',
+  'game-over',
+  'timeout',
+  'cancelled',
+] as const;
+export type ChessErrorCode = (typeof CHESS_ERROR_CODES)[number];
+
+// A Record, so adding a GameStatus without listing it here fails to compile
+const GAME_STATUS_KEYS: Record<GameStatus, true> = {
+  ongoing: true,
+  checkmate: true,
+  stalemate: true,
+  'draw-repetition': true,
+  'draw-fifty-moves': true,
+};
+const GAME_STATUSES: readonly string[] = Object.keys(GAME_STATUS_KEYS);
 
 export type EngineCommand =
   | { type: 'init' }
@@ -106,19 +118,49 @@ export function parseRequest(data: unknown): { requestId: number; command: Engin
   return { requestId: data.requestId, command: parseCommand(data) };
 }
 
-/** A shallow check of a message from the worker, which is this same code base. */
+function isPosition(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.fen !== 'string' || typeof value.inCheck !== 'boolean') {
+    return false;
+  }
+  const { legalMoves, status } = value;
+  return (
+    typeof status === 'string' &&
+    GAME_STATUSES.includes(status) &&
+    Array.isArray(legalMoves) &&
+    legalMoves.every((move: unknown) => typeof move === 'string')
+  );
+}
+
+function isLine(value: unknown): boolean {
+  if (!isRecord(value) || !isRecord(value.score)) return false;
+  const { score } = value;
+  const numbers = [value.depth, value.nodes, value.elapsedMs];
+  return (
+    numbers.every((n) => typeof n === 'number') &&
+    typeof value.bestMove === 'string' &&
+    (value.nodesPerSecond === null || typeof value.nodesPerSecond === 'number') &&
+    ((score.kind === 'centipawns' && typeof score.whiteCentipawns === 'number') ||
+      (score.kind === 'mate' && typeof score.whiteMateIn === 'number'))
+  );
+}
+
+/** Checks every field the client reads from a worker message. */
 export function isResponse(data: unknown): data is EngineResponse {
   if (!isRecord(data) || typeof data.requestId !== 'number') return false;
   switch (data.type) {
     case 'ready':
       return true;
     case 'position':
-      return isRecord(data.position) && Array.isArray(data.position.legalMoves);
+      return isPosition(data.position);
     case 'searchProgress':
     case 'searchResult':
-      return isRecord(data.line) && isRecord(data.line.score);
+      return isLine(data.line);
     case 'error':
-      return typeof data.code === 'string' && typeof data.message === 'string';
+      return (
+        CHESS_ERROR_CODES.some((code) => code === data.code) &&
+        typeof data.message === 'string' &&
+        typeof data.fatal === 'boolean'
+      );
     default:
       return false;
   }

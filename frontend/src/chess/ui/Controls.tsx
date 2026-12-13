@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import type { Colour } from './fen';
+
+const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
+const FIELD =
+  'rounded-lg border border-[#1f3c5c]/40 bg-[#f9f4e8] min-h-11 px-2 py-1.5 text-[#1f3c5c] sm:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1f3c5c] disabled:opacity-40';
+const SELECT = `${FIELD} appearance-none pr-7 bg-[url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231f3c5c' stroke-width='1.5'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E")] bg-[length:0.75rem] bg-[right_0.5rem_center] bg-no-repeat`;
+const RADIO = 'h-4 w-4 shrink-0 accent-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+const BUTTON =
+  'min-h-11 rounded-full border border-[#1f3c5c]/40 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+
+interface ControlsProps {
+  disabled: boolean;
+  depth: number;
+  onDepth: (depth: number) => void;
+  onNewGame: (colour: Colour) => void;
+  onFlip: () => void;
+  onLoadFen: (fen: string) => void;
+}
+
+export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen }: ControlsProps) {
+  const [colour, setColour] = useState<Colour>('w');
+  const [fen, setFen] = useState('');
+
+  const submitFen = (event: FormEvent) => {
+    event.preventDefault();
+    if (fen.trim()) onLoadFen(fen);
+  };
+
+  return (
+    <section aria-label="Game controls" className="grid gap-3 rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde] px-4 py-3 text-sm text-[#1f3c5c]">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid gap-1">
+          <span className={LABEL}>Play as</span>
+          <select value={colour} disabled={disabled} onChange={(e) => setColour(e.target.value === 'b' ? 'b' : 'w')}
+            className={SELECT}>
+            <option value="w">White</option>
+            <option value="b">Black</option>
+          </select>
+        </label>
+        <label className="grid gap-1">
+          <span className={LABEL}>Depth</span>
+          <select value={depth} disabled={disabled} onChange={(e) => onDepth(Number(e.target.value))}
+            className={`${SELECT} font-mono tabular-nums`}>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+        <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
+        <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
+      </div>
+
+      <details className="group grid gap-3">
+      <summary className="cursor-pointer list-none text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
+        More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+      </summary>
+      <fieldset className="m-0 grid gap-1 border-0 p-0">
+        <legend className={`${LABEL} mb-1 p-0`}>Engine</legend>
+        <label className="flex items-center gap-2 py-0.5">
+          <input type="radio" name="backend" checked readOnly className={RADIO} /> In browser (WebAssembly)
+        </label>
+        <label className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-[#1f3c5c]/35 px-2 py-1 text-[#4b5563]">
+          <input type="radio" name="backend" disabled aria-describedby="homelab-note" className={RADIO} /> Homelab server
+          <span aria-hidden="true" className="ml-auto rounded-full border border-[#1f3c5c]/40 px-2 py-0.5 text-xs uppercase tracking-[0.12em]">Planned</span>
+          <span id="homelab-note" className="sr-only">Not deployed yet</span>
+        </label>
+      </fieldset>
+
+      <form onSubmit={submitFen} className="grid gap-1">
+        <label htmlFor="start-fen" className={LABEL}>Start from FEN</label>
+        <div className="flex min-w-0 gap-2">
+          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false}
+            className={`${FIELD} min-w-0 flex-1 font-mono text-xs`} />
+          <button type="submit" disabled={disabled} className={BUTTON}>Load</button>
+        </div>
+      </form>
+      </details>
+    </section>
+  );
+}

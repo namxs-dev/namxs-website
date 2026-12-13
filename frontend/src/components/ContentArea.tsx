@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import BentoGrid from './bento/BentoGrid';
 import BentoCard from './bento/BentoCard';
+import ChessTab from './ChessTab';
 import type { TabId } from '../tabs';
 
 const NOTE = 'Write-up in progress.';
@@ -18,7 +19,7 @@ const CONTENT: Record<Exclude<TabId, 'home'>, ReactNode> = {
   projects: PROJECTS.map((p, i) => (
     <BentoCard key={p.title} title={p.title} span={p.span} index={String(i + 1).padStart(2, '0')}>{NOTE}</BentoCard>
   )),
-  chess: SOON,
+  chess: <ChessTab />, // Its own chunk, with the engine behind it, fetched when the tab opens
   skills: SOON,
   about: SOON,
   contact: SOON,
