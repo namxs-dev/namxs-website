@@ -2,7 +2,7 @@ import createChessEngine from './engine/chess-engine.js';
 import type { ChessEngineModule, ChessStatus, Pointer } from './engine/chess-engine.js';
 import wasmUrl from './engine/chess-engine.wasm?url';
 import { ChessError } from './backend';
-import { parseRequest, START_FEN } from './protocol';
+import { parsePv, parseRequest, START_FEN } from './protocol';
 import type {
   ChessErrorCode,
   EngineCommand,
@@ -13,7 +13,7 @@ import type {
   SearchLine,
 } from './protocol';
 
-const API_VERSION = 1;
+const API_VERSION = 2; // 2: the search callback reports the principal variation
 const TABLE_MB = 16;
 
 const STATUS_NAMES: Record<ChessStatus, GameStatus> = {
@@ -112,12 +112,14 @@ function search(
   let failure: unknown = null;
 
   // An exception escaping into WebAssembly would leave the handle busy for good
-  const callback = module.addFunction((_user, reached, cp, mate, nodes, elapsedMs, best) => {
+  const callback = module.addFunction((_user, reached, cp, mate, nodes, elapsedMs, best, pv) => {
     if (failure !== null) return;
     try {
+      const bestMove = module.UTF8ToString(best);
       last = {
         depth: reached,
-        bestMove: module.UTF8ToString(best),
+        bestMove,
+        pv: parsePv(module.UTF8ToString(pv), bestMove),
         score:
           mate !== 0
             ? { kind: 'mate', whiteMateIn: toWhite(mate) }
@@ -130,7 +132,7 @@ function search(
     } catch (cause) {
       failure = cause ?? new Error('Unknown error');
     }
-  }, 'viiiiddi');
+  }, 'viiiiddii');
 
   try {
     check(module._chess_search(handle, depth, timeMs, callback, 0), 'Search failed');

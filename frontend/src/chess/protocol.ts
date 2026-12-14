@@ -5,6 +5,8 @@
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 export const MAX_DEPTH = 64;
 export const MAX_TIME_MS = 600_000;
+/** The engine reports at most min(depth, 32) moves of principal variation. */
+export const MAX_PV_LENGTH = 32;
 
 export type GameStatus =
   | 'ongoing'
@@ -28,6 +30,7 @@ export type WhiteScore =
 export interface SearchLine {
   depth: number;
   bestMove: string;
+  pv: string[]; // Principal variation in UCI, starting with bestMove; never empty
   score: WhiteScore;
   nodes: number;
   elapsedMs: number;
@@ -89,6 +92,29 @@ function isIntegerIn(value: unknown, min: number, max: number): value is number 
 export const isDepth = (value: unknown): value is number => isIntegerIn(value, 1, MAX_DEPTH);
 export const isTimeMs = (value: unknown): value is number => isIntegerIn(value, 1, MAX_TIME_MS);
 
+/** Shape only, e.g. "e2e4" or "e7e8q"; legality is the engine's business. */
+export const isUciMove = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(value);
+
+/**
+ * Turns the engine's space-separated PV into a list of at most MAX_PV_LENGTH moves. The
+ * engine promises a line starting with the best move; if it is not one, only that is kept.
+ */
+export function parsePv(text: string, bestMove: string): string[] {
+  const moves = text.split(/\s+/).filter(Boolean).slice(0, MAX_PV_LENGTH);
+  const valid = moves[0] === bestMove && moves.every(isUciMove);
+  return valid ? moves : [bestMove];
+}
+
+function isPv(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length >= 1 &&
+    value.length <= MAX_PV_LENGTH &&
+    value.every(isUciMove)
+  );
+}
+
 function parseCommand(data: Record<string, unknown>): EngineCommand | null {
   switch (data.type) {
     case 'init':
@@ -138,6 +164,8 @@ function isLine(value: unknown): boolean {
   return (
     numbers.every((n) => typeof n === 'number') &&
     typeof value.bestMove === 'string' &&
+    isPv(value.pv) &&
+    value.pv[0] === value.bestMove &&
     (value.nodesPerSecond === null || typeof value.nodesPerSecond === 'number') &&
     ((score.kind === 'centipawns' && typeof score.whiteCentipawns === 'number') ||
       (score.kind === 'mate' && typeof score.whiteMateIn === 'number'))
