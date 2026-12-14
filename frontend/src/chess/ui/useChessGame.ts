@@ -8,6 +8,7 @@ import type { Position, SearchLine } from '../protocol';
 import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
 import { paceDelay } from './pace';
+import { pvToSan } from './pv';
 import { appendLine } from './searchLog';
 import { useBenchmark } from './useBenchmark';
 
@@ -26,8 +27,11 @@ interface Game {
   history: PlayedMove[];
 }
 
-/** A search line, with its best move also in SAN for the position the search ran on. */
-export type TelemetryLine = SearchLine & { bestMoveSan: string };
+/**
+ * A search line, with its best move and the start of its principal variation also in SAN,
+ * for the position the search ran on (`rootFen`).
+ */
+export type TelemetryLine = SearchLine & { bestMoveSan: string; pvSan: string[]; rootFen: string };
 
 /** The engine's last move came from the opening book; `name` is the opening it reached, if known. */
 export interface BookPlay {
@@ -186,7 +190,7 @@ export function useChessGame() {
         setLines([]);
         // Shown as the latest line and logged under its depth
         const show = (next: SearchLine, san: string) => {
-          const shown = { ...next, bestMoveSan: san };
+          const shown = { ...next, bestMoveSan: san, pvSan: pvToSan(before.fen, next.pv), rootFen: before.fen };
           setLine(shown);
           setLines((ls) => appendLine(ls, shown));
         };
@@ -209,7 +213,7 @@ export function useChessGame() {
       record(before, move, after);
       // Played now, so the SAN can carry its check or mate suffix
       if (result) {
-        const played = { ...result, bestMoveSan: toSan(before, move, after) };
+        const played = { ...result, bestMoveSan: toSan(before, move, after), pvSan: pvToSan(before.fen, result.pv), rootFen: before.fen };
         setLine(played);
         setLines((ls) => appendLine(ls, played));
       }

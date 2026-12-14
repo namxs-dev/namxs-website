@@ -66,9 +66,9 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
       status = engine satisfies never;
   }
 
-  // The move stays hidden until it is played; the rest of the line is live telemetry
-  const line = engineTurn && chess.line ? { ...chess.line, bestMoveSan: '…' } : chess.line;
-  const lines = engineTurn ? chess.lines.map((l) => ({ ...l, bestMoveSan: '…' })) : chess.lines;
+  // The move, and the line it starts, stay hidden until it is played; the rest is live telemetry
+  const line = engineTurn && chess.line ? { ...chess.line, bestMoveSan: '…', pvSan: [] } : chess.line;
+  const lines = engineTurn ? chess.lines.map((l) => ({ ...l, bestMoveSan: '…', pvSan: [] })) : chess.lines;
   // Likewise the opening a book move reaches
   const book = engineTurn && chess.book ? { name: null } : chess.book;
 

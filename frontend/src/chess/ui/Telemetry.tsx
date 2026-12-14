@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { WhiteScore } from '../protocol';
 import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
+import { formatPv, PV_LOG_MOVES } from './pv';
 import { formatCount as count, formatTime, NPS_MIN_SAMPLE_MS, throughput } from './searchLog';
 import type { BookPlay, PlayedMove, TelemetryLine } from './useChessGame';
 
@@ -13,8 +14,13 @@ function formatScore(score: WhiteScore): string {
   return `${pawns > 0 ? '+' : ''}${pawns.toFixed(2).replace('-', '\u2212')}`;
 }
 
-const NUMERIC_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
-const TEXT_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-left font-normal';
+const NUMERIC_CELL = 'whitespace-nowrap border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
+const TEXT_CELL = 'whitespace-nowrap border-[#1f3c5c]/20 py-0.5 pl-3 text-left font-normal';
+// From sm only, as there is no room at phone width; takes the table's spare width and cuts the rest
+const LINE_CELL = `${TEXT_CELL} hidden w-full max-w-0 truncate sm:table-cell`;
+
+/** A line's opening moves in numbered SAN, or '' while it is hidden or there is none. */
+const lineText = (line: TelemetryLine, moves?: number) => formatPv(line.rootFen, line.pvSan.slice(0, moves));
 
 /** Every completed depth of the current search; scrolls inside a fixed height. */
 function SearchLog({ id, lines }: { id: string; lines: TelemetryLine[] }) {
@@ -30,6 +36,7 @@ function SearchLog({ id, lines }: { id: string; lines: TelemetryLine[] }) {
             <tr>
               {['Depth', 'Score', 'Nodes', 'Time'].map((h) => <th key={h} scope="col" className={`${NUMERIC_CELL} border-b`}>{h}</th>)}
               <th scope="col" className={`${TEXT_CELL} border-b`}>Best</th>
+              <th scope="col" className={`${LINE_CELL} border-b`}>Line</th>
             </tr>
           </thead>
           <tbody>
@@ -40,6 +47,7 @@ function SearchLog({ id, lines }: { id: string; lines: TelemetryLine[] }) {
                 <td className={NUMERIC_CELL}>{count(l.nodes)}</td>
                 <td className={NUMERIC_CELL}>{formatTime(l.elapsedMs)}</td>
                 <td className={TEXT_CELL}>{l.bestMoveSan}</td>
+                <td className={LINE_CELL} title={lineText(l, PV_LOG_MOVES) || undefined}>{lineText(l, PV_LOG_MOVES) || '…'}</td>
               </tr>
             ))}
           </tbody>
@@ -64,6 +72,7 @@ export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps)
   const logId = useId();
   const hasLog = !book && (line !== null || lines.length > 0);
   const nps = line && throughput(line);
+  const pv = line ? lineText(line) : '';
   const rows: [string, string, boolean?][] = line
     ? [
         ['Depth', String(line.depth)],
@@ -101,7 +110,8 @@ export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps)
         // One row from lg; an extreme value wraps to a second row instead of overlapping
         <dl className="m-0 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 font-mono tabular-nums lg:flex lg:flex-wrap lg:justify-start lg:gap-x-4 lg:gap-y-2">
           {rows.map(([label, value, tooShort]) => (
-            <div key={label} className="min-w-0 lg:min-w-max">
+            // From lg the Line item below starts with the best move, so it takes that slot
+            <div key={label} className={`min-w-0 lg:min-w-max ${label === 'Best move' ? 'lg:hidden' : ''}`}>
               <dt className="whitespace-nowrap text-xs uppercase tracking-[0.04em] text-[#4b5563]">{label}</dt>
               <dd className="m-0 text-sm font-bold text-[#1f3c5c] lg:whitespace-nowrap">
                 {tooShort ? (
@@ -113,6 +123,12 @@ export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps)
               </dd>
             </div>
           ))}
+          {/* Full width below the numbers on phones. From lg it replaces Best move, takes the rest
+              of the row and is cut to one line; the full line is in the title and the log. */}
+          <div className="col-span-full min-w-0 lg:min-w-[10rem] lg:flex-1 lg:basis-0">
+            <dt className="truncate text-xs uppercase tracking-[0.04em] text-[#4b5563]">Line</dt>
+            <dd className="m-0 break-words text-sm font-bold text-[#1f3c5c] lg:truncate" title={pv || undefined}>{pv || '…'}</dd>
+          </div>
         </dl>
       )}
       {hasLog && logOpen && <SearchLog id={logId} lines={lines} />}
