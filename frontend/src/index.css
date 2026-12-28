@@ -27,7 +27,9 @@
   }
 
   @keyframes draw-on {
-    from { stroke-dashoffset: 1; }
+    /* The dash exists only while drawing: left on, it would show a seam where the outline closes */
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
   }
 }
 

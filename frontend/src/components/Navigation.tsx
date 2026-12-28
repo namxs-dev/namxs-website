@@ -18,14 +18,15 @@ interface NavigationProps {
 }
 
 export default function Navigation({ activeTab }: NavigationProps) {
-  // Tab whose label is expanded by mouse hover or keyboard focus (sm and up only)
+  // Phones always show every label, under its icon. From sm the label sits beside the icon and
+  // expands for the open tab, on mouse hover and on keyboard focus; Home shows all of them from md
   const [hoverTab, setHoverTab] = useState<TabId | null>(null);
   const [focusTab, setFocusTab] = useState<TabId | null>(null);
 
   return (
     <nav
       aria-label="Primary"
-      className="flex items-center gap-1 sm:gap-2 p-1.5 sm:p-2 max-w-[calc(100vw-1rem)] bg-[#f9f4e8] rounded-full shadow-[0_4px_14px_rgba(31,60,92,0.08)] border border-[#1f3c5c]/20 pointer-events-auto shrink-0"
+      className="flex items-center sm:gap-2 p-1.5 sm:p-2 max-w-[calc(100vw-1rem)] bg-[#f9f4e8] rounded-full shadow-[0_4px_14px_rgba(31,60,92,0.08)] border border-[#1f3c5c]/20 pointer-events-auto shrink-0"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -47,12 +48,12 @@ export default function Navigation({ activeTab }: NavigationProps) {
               : 'bg-transparent text-[#1f3c5c] hover:bg-black/5'
               }`}
           >
-            <div className="relative z-10 flex items-center px-3.5 py-3 sm:px-4">
+            <div className="flex min-w-11 flex-col items-center px-1 min-[375px]:px-2 pt-2 pb-1.5 sm:min-w-0 sm:flex-row sm:px-4 sm:py-3">
               <Icon size={20} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               {/* The column grows from 0fr to 1fr, which animates to the label's own width */}
               <span
                 aria-hidden="true"
-                className={`hidden sm:grid text-sm tracking-wide whitespace-nowrap transition-[grid-template-columns,margin,opacity] duration-200 ease-out motion-reduce:transition-none ${isExpanded ? 'grid-cols-[1fr] ml-3 opacity-100' : 'grid-cols-[0fr] ml-0 opacity-0'}`}
+                className={`mt-1 grid whitespace-nowrap text-[10px] leading-none tracking-normal sm:mt-0 sm:text-sm sm:tracking-wide sm:transition-[grid-template-columns,margin,opacity] sm:duration-200 sm:ease-out motion-reduce:transition-none ${isExpanded ? 'sm:grid-cols-[1fr] sm:ml-3' : 'sm:grid-cols-[0fr] sm:opacity-0'} ${activeTab === 'home' ? 'md:grid-cols-[1fr] md:ml-3 md:opacity-100' : ''}`}
               >
                 <span className="min-w-0 overflow-hidden">{tab.label}</span>
               </span>

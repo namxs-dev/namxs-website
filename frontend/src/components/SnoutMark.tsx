@@ -21,11 +21,10 @@ export default function SnoutMark({ className, strokeWidth = 1.5, title }: Snout
       aria-label={title}
       focusable="false"
     >
-      {/* pathLength makes the dash as long as the outline, whatever its real length */}
+      {/* pathLength 1 lets the draw-on dash be as long as the outline, whatever its real length */}
       <path
         d="M3 13.5C3 8 7 4.5 12 4.5S21 8 21 13.5C21 16.6 19 18.5 16 18.5H8C5 18.5 3 16.6 3 13.5Z"
         pathLength={1}
-        strokeDasharray={1}
         className="animate-draw-on"
       />
       <g fill="currentColor" stroke="none" className="animate-fade-in">
