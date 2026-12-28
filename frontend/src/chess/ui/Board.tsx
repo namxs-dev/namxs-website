@@ -3,17 +3,11 @@ import type { KeyboardEvent } from 'react';
 import type { Position } from '../protocol';
 import { COLOUR_NAMES, PIECE_NAMES, parseBoard, sideToMove, squareIndex, squareName } from './fen';
 import type { Colour, PieceType } from './fen';
+import { PieceIcon } from './Piece';
 
-// U+FE0E asks for the text glyph, not an emoji
-const GLYPHS: Record<PieceType, string> = {
-  k: '♚︎',
-  q: '♛︎',
-  r: '♜︎',
-  b: '♝︎',
-  n: '♞︎',
-  p: '♟︎',
-};
 const PROMOTIONS: PieceType[] = ['q', 'r', 'b', 'n'];
+// A rank or file label in a corner of an edge square, clear of the piece; the square's name is its label
+const COORDINATE = 'pointer-events-none absolute text-[length:max(9px,2.2cqw)] leading-none tabular-nums text-[#1f3c5c]';
 
 interface BoardProps {
   position: Position | null;
@@ -109,7 +103,7 @@ export default function Board({ position, orientation, lastMove, interactive, on
 
   return (
     <div className="@container relative w-full">
-      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-xl border border-[#1f3c5c]">
+      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-lg border border-[#1f3c5c]">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((row) => (
           <div role="row" key={row} className="contents">
             {order.slice(row * 8, row * 8 + 8).map((square, col) => {
@@ -117,12 +111,12 @@ export default function Board({ position, orientation, lastMove, interactive, on
               const piece = squares[square];
               const dark = (Math.floor(square / 8) + (square % 8)) % 2 === 0;
               const tint =
-                square === checkedKing ? 'bg-[#d9a98c]'
+                square === checkedKing ? 'bg-[#d9a98c] shadow-[inset_0_0_0_max(2px,0.7cqw)_#9a3b28]'
                 : square === selected ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_#1f3c5c]`
-                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.5)]`
+                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.75)]`
                 : dark ? 'bg-[#8ea2b8]' : 'bg-[#f6efe0]';
               return (
-                <div role="gridcell" key={square}>
+                <div role="gridcell" key={square} className="relative">
                   <button
                     type="button"
                     ref={(el) => { buttons.current[index] = el; }}
@@ -130,17 +124,16 @@ export default function Board({ position, orientation, lastMove, interactive, on
                     aria-label={describe(square)}
                     onClick={() => { setFocus(index); choose(square); }}
                     onKeyDown={(e) => onKeyDown(e, index)}
-                    className={`relative flex h-full w-full items-center justify-center leading-none text-[9cqw] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
+                    className={`relative flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
                   >
-                    {piece && (
-                      <span aria-hidden="true" className={piece.colour === 'w' ? 'text-[#fffdf6] [-webkit-text-stroke:1px_#1f3c5c] [paint-order:stroke_fill]' : 'text-[#1f3c5c]'}>
-                        {GLYPHS[piece.type]}
-                      </span>
-                    )}
+                    {piece && <PieceIcon type={piece.type} colour={piece.colour} className="h-[78%] w-[78%]" />}
                     {targets.has(square) && (
                       <span aria-hidden="true" className={`absolute rounded-full ${piece ? 'inset-[6%] border-[0.7cqw] border-[#1f3c5c]/75' : 'h-[3cqw] w-[3cqw] bg-[#1f3c5c]/75'}`} />
                     )}
                   </button>
+                  {/* Outside the button, so that they are no part of its name */}
+                  {col === 0 && <span aria-hidden="true" className={`${COORDINATE} left-[2px] top-[2px]`}>{squareName(square)[1]}</span>}
+                  {row === 7 && <span aria-hidden="true" className={`${COORDINATE} bottom-px right-[2px]`}>{squareName(square)[0]}</span>}
                 </div>
               );
             })}
@@ -156,8 +149,8 @@ export default function Board({ position, orientation, lastMove, interactive, on
           {PROMOTIONS.map((type, i) => (
             <button key={type} type="button" autoFocus={i === 0} aria-label={PIECE_NAMES[type]}
               onClick={() => promote(pendingPromotion, type)}
-              className="h-[13cqw] w-[13cqw] rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] text-[9cqw] leading-none text-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
-              <span aria-hidden="true">{GLYPHS[type]}</span>
+              className="flex h-[13cqw] w-[13cqw] items-center justify-center rounded-lg border border-[#1f3c5c]/60 bg-[#f9f4e8] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
+              <PieceIcon type={type} colour={toMove} className="h-[78%] w-[78%]" />
             </button>
           ))}
         </div>

@@ -5,11 +5,11 @@ import type { Colour } from './fen';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 const FIELD =
-  'rounded-lg border border-[#1f3c5c]/40 bg-[#f9f4e8] min-h-11 px-2 py-1.5 text-[#1f3c5c] sm:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1f3c5c] disabled:opacity-40';
+  'rounded-lg border border-[#1f3c5c]/60 bg-[#f9f4e8] min-h-11 px-2 py-1.5 text-[#1f3c5c] sm:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1f3c5c] disabled:opacity-40 aria-disabled:opacity-40';
 const SELECT = `${FIELD} appearance-none pr-7 bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%20fill='none'%20stroke='%231f3c5c'%20stroke-width='1.5'%3E%3Cpath%20d='M2.5%204.5%206%208l3.5-3.5'/%3E%3C/svg%3E")] bg-[length:0.75rem] bg-[right_0.5rem_center] bg-no-repeat`;
 const RADIO = 'h-4 w-4 shrink-0 accent-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 const BUTTON =
-  'min-h-11 rounded-full border border-[#1f3c5c]/40 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+  'min-h-11 rounded-full border border-[#1f3c5c]/60 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 
 interface ControlsProps {
   disabled: boolean;
@@ -36,7 +36,7 @@ export default function Controls({ disabled, initialColour, depth, onDepth, onNe
 
   const submitFen = (event: FormEvent) => {
     event.preventDefault();
-    if (fen.trim()) onLoadFen(fen, colour);
+    if (!disabled && fen.trim()) onLoadFen(fen, colour);
   };
 
   return (
@@ -57,13 +57,14 @@ export default function Controls({ disabled, initialColour, depth, onDepth, onNe
             {DEPTHS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
-        <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
+        {/* aria-disabled, not disabled: these can become unavailable while they hold the focus */}
+        <button type="button" aria-disabled={disabled} onClick={() => { if (!disabled) onNewGame(colour); }} className={BUTTON}>New game</button>
         <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
-        <button type="button" disabled={!canTakeBack} onClick={onTakeBack} className={BUTTON}>Take back</button>
+        <button type="button" aria-disabled={!canTakeBack} onClick={() => { if (canTakeBack) onTakeBack(); }} className={BUTTON}>Take back</button>
       </div>
 
       <details className="group">
-      <summary className="cursor-pointer list-none text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11 text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
         More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
       </summary>
       <fieldset className="m-0 mt-3 grid gap-1 border-0 p-0">
@@ -81,9 +82,9 @@ export default function Controls({ disabled, initialColour, depth, onDepth, onNe
       <form onSubmit={submitFen} className={`grid gap-1 ${SECTION}`}>
         <label htmlFor="start-fen" className={LABEL}>Start from FEN</label>
         <div className="flex min-w-0 gap-2">
-          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false} maxLength={MAX_FEN_LENGTH}
+          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} readOnly={disabled} aria-disabled={disabled} spellCheck={false} maxLength={MAX_FEN_LENGTH}
             className={`${FIELD} min-w-0 flex-1 font-mono text-xs`} />
-          <button type="submit" disabled={disabled} className={BUTTON}>Load</button>
+          <button type="submit" aria-disabled={disabled} className={BUTTON}>Load</button>
         </div>
       </form>
       {children && <div className={SECTION}>{children}</div>}

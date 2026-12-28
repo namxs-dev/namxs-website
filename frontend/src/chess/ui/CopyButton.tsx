@@ -65,7 +65,7 @@ export function CopyButton({ label, disabled, text, onResult }: CopyButtonProps)
   // the caller's negative margin keeps its row at the label's height.
   return (
     <button type="button" disabled={disabled} onClick={() => void copy()} aria-label={`Copy ${label}`}
-      className="min-h-6 min-w-[4.75rem] pointer-coarse:min-h-11 rounded-full border border-[#1f3c5c]/40 px-2.5 py-0.5 text-xs leading-4 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]">
+      className="min-h-6 min-w-[4.75rem] pointer-coarse:min-h-11 rounded-full border border-[#1f3c5c]/60 px-2.5 py-0.5 text-xs leading-4 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]">
       {copied ? 'Copied' : `Copy ${label}`}
     </button>
   );
