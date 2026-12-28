@@ -25,7 +25,7 @@ npm run preview # serve the production build locally (without the headers in ver
 ## Layout
 
 ```
-vercel.json           security headers and caching
+vercel.json           security headers
 public/               icons, link-preview image, robots.txt
 src/
   App.tsx             hero, sheet and dock positions; which tab is open
