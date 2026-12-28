@@ -5,11 +5,11 @@ import type { Colour } from './fen';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 const FIELD =
-  'rounded-lg border border-[#1f3c5c]/40 bg-[#f9f4e8] min-h-11 px-2 py-1.5 text-[#1f3c5c] sm:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1f3c5c] disabled:opacity-40';
+  'rounded-lg border border-[#1f3c5c]/60 bg-[#f9f4e8] min-h-11 px-2 py-1.5 text-[#1f3c5c] sm:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1f3c5c] disabled:opacity-40';
 const SELECT = `${FIELD} appearance-none pr-7 bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2012%2012'%20fill='none'%20stroke='%231f3c5c'%20stroke-width='1.5'%3E%3Cpath%20d='M2.5%204.5%206%208l3.5-3.5'/%3E%3C/svg%3E")] bg-[length:0.75rem] bg-[right_0.5rem_center] bg-no-repeat`;
 const RADIO = 'h-4 w-4 shrink-0 accent-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 const BUTTON =
-  'min-h-11 rounded-full border border-[#1f3c5c]/40 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+  'min-h-11 rounded-full border border-[#1f3c5c]/60 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 
 interface ControlsProps {
   disabled: boolean;
@@ -63,7 +63,7 @@ export default function Controls({ disabled, initialColour, depth, onDepth, onNe
       </div>
 
       <details className="group">
-      <summary className="cursor-pointer list-none text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11 text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
         More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
       </summary>
       <fieldset className="m-0 mt-3 grid gap-1 border-0 p-0">

@@ -111,9 +111,9 @@ export default function Board({ position, orientation, lastMove, interactive, on
               const piece = squares[square];
               const dark = (Math.floor(square / 8) + (square % 8)) % 2 === 0;
               const tint =
-                square === checkedKing ? 'bg-[#d9a98c]'
+                square === checkedKing ? 'bg-[#d9a98c] shadow-[inset_0_0_0_max(2px,0.7cqw)_#9a3b28]'
                 : square === selected ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_#1f3c5c]`
-                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.5)]`
+                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.75)]`
                 : dark ? 'bg-[#8ea2b8]' : 'bg-[#f6efe0]';
               return (
                 <div role="gridcell" key={square} className="relative">
@@ -149,7 +149,7 @@ export default function Board({ position, orientation, lastMove, interactive, on
           {PROMOTIONS.map((type, i) => (
             <button key={type} type="button" autoFocus={i === 0} aria-label={PIECE_NAMES[type]}
               onClick={() => promote(pendingPromotion, type)}
-              className="flex h-[13cqw] w-[13cqw] items-center justify-center rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
+              className="flex h-[13cqw] w-[13cqw] items-center justify-center rounded-lg border border-[#1f3c5c]/60 bg-[#f9f4e8] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
               <PieceIcon type={type} colour={toMove} className="h-[78%] w-[78%]" />
             </button>
           ))}

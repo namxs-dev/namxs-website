@@ -6,7 +6,7 @@ import type { BenchState } from './useBenchmark';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 const BUTTON =
-  'min-h-11 rounded-full border border-[#1f3c5c]/40 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+  'min-h-11 rounded-full border border-[#1f3c5c]/60 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 // The search log's table conventions
 const NUMERIC_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
 const TEXT_CELL = 'border-[#1f3c5c]/20 py-0.5 pr-3 text-left font-normal';
