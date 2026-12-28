@@ -41,10 +41,10 @@ const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 /** Static (non-interactive) card: hairline border, flat fill, no shadow. */
 export default function BentoCard({ title, index, meta, status, lead, span = 'full', headingLevel: Heading = 'h3', metrics, footer, children }: BentoCardProps) {
   return (
-    <article className={`${SPAN[span]} min-w-0 flex flex-col gap-3 p-5 rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde]`}>
+    <article className={`${SPAN[span]} min-w-0 flex flex-col gap-3 p-4 sm:p-5 rounded-[1.25rem] border border-[#1f3c5c]/25 bg-[#f4ebde]`}>
       {(index || meta || status) && (
-        <div className={`flex items-center gap-2 ${LABEL}`}>
-          {index && <span className="tabular-nums">{index}</span>}
+        <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${LABEL}`}>
+          {index && <span className="whitespace-nowrap tabular-nums">{index}</span>}
           <span className="ml-auto flex items-center gap-2 text-right">
             {meta}
             {status && (

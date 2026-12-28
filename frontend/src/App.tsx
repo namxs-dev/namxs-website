@@ -117,7 +117,7 @@ function App() {
             leaving Home; between tabs only its inner content fades in. */}
         {sheetTab && sheetTab !== 'home' && (
           <div
-            className={`fixed z-10 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] animate-fade-in transition-opacity duration-150 motion-reduce:transition-none ${short ? 'rounded-[1.75rem]' : 'rounded-[3rem]'} ${isHome ? 'opacity-0 pointer-events-none' : ''}`}
+            className={`fixed z-10 left-1/2 -translate-x-1/2 w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] animate-fade-in transition-opacity duration-150 motion-reduce:transition-none ${short ? 'rounded-[1.75rem]' : 'rounded-[2rem] sm:rounded-[3rem]'} ${isHome ? 'opacity-0 pointer-events-none' : ''}`}
             style={{ top: contentTop, height: sheetMaxH }}
           >
             <div key={sheetTab} className="flex min-h-0 flex-1 flex-col animate-fade-in">

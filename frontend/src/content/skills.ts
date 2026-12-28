@@ -32,6 +32,15 @@ export const SKILLS: SkillGroup[] = [
     also: ['PostgreSQL', 'MySQL'],
   },
   {
+    group: 'Tooling',
+    items: [
+      { name: 'CMake, GoogleTest', use: 'chess-nn-eval, distributed-kv-store' },
+      { name: 'Emscripten', use: 'the chess engine in your browser' },
+      { name: 'React, Vite', use: 'this site' },
+    ],
+    also: ['Git'],
+  },
+  {
     group: 'Infrastructure',
     items: [
       { name: 'Linux', use: 'homelab, systems support internship' },
@@ -42,14 +51,5 @@ export const SKILLS: SkillGroup[] = [
       { name: 'GitHub Actions CI', use: 'chess-nn-eval, distributed-kv-store, this site' },
     ],
     also: ['TCP/IP'],
-  },
-  {
-    group: 'Tooling',
-    items: [
-      { name: 'CMake, GoogleTest', use: 'chess-nn-eval, distributed-kv-store' },
-      { name: 'Emscripten', use: 'the chess engine in your browser' },
-      { name: 'React, Vite', use: 'this site' },
-    ],
-    also: ['Git'],
   },
 ];

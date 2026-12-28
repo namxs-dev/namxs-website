@@ -39,7 +39,7 @@ export const PROJECTS: Project[] = [
     diagram: 'engine',
     metrics: [
       {
-        label: 'Quiescence',
+        label: 'Quiescence search',
         value: `>20M to 5,086${NB}nodes`,
         note: 'Kiwipete, depth 1, classical evaluation. Before: stopped unfinished at 20M. After: ordered captures, depth cap, delta pruning.',
       },
