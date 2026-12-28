@@ -31,7 +31,7 @@ src/
   App.tsx             hero, sheet and dock positions; which tab is open
   tabs.ts             tab ids, labels, links and page titles
   index.css           fonts, base typography and the two animations
-  content/            all copy, as typed data
+  content/            page copy, as typed data
   components/         hero, dock, cards, tab pages and project diagrams
   chess/
     protocol.ts       messages between the page and the worker, validated on both sides
