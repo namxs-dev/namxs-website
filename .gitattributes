@@ -1,0 +1,2 @@
+# SHA256SUMS holds the hash of the LF version
+frontend/src/chess/engine/chess-engine.js text eol=lf
