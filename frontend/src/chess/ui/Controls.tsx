@@ -13,6 +13,7 @@ const BUTTON =
 
 interface ControlsProps {
   disabled: boolean;
+  initialColour: Colour; // The colour of a resumed game
   depth: number;
   onDepth: (depth: number) => void;
   onNewGame: (colour: Colour) => void;
@@ -29,8 +30,8 @@ const SECTION = 'mt-4 border-t border-[#1f3c5c]/15 pt-3';
 
 const DEPTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, canTakeBack, onTakeBack, onLoadFen, children }: ControlsProps) {
-  const [colour, setColour] = useState<Colour>('w');
+export default function Controls({ disabled, initialColour, depth, onDepth, onNewGame, onFlip, canTakeBack, onTakeBack, onLoadFen, children }: ControlsProps) {
+  const [colour, setColour] = useState(initialColour);
   const [fen, setFen] = useState('');
 
   const submitFen = (event: FormEvent) => {

@@ -9,6 +9,8 @@ import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
 import { paceDelay } from './pace';
 import { pvToSan } from './pv';
+import { saveGame, savedGame } from './savedGame';
+import type { SavedGame } from './savedGame';
 import { appendLine } from './searchLog';
 import { pliesToTakeBack } from './takeBack';
 import { useBenchmark } from './useBenchmark';
@@ -80,14 +82,14 @@ export function engineProblem(state: BackendState): EngineProblem | null {
   return null;
 }
 
-/** One game against the in-browser engine. */
+/** One game against the in-browser engine, resumed after the panel has been away. */
 export function useChessGame() {
   const [client] = useState(() => new EngineClient());
   const engine = useSyncExternalStore(client.subscribe, client.getState);
   const [game, setGameState] = useState<Game>(EMPTY_GAME);
-  const [player, setPlayer] = useState<Colour>('w');
-  const [orientation, setOrientation] = useState<Colour>('w'); // Colour at the bottom
-  const [depth, setDepth] = useState(DEFAULT_DEPTH);
+  const [player, setPlayer] = useState<Colour>(() => savedGame()?.player ?? 'w');
+  const [orientation, setOrientation] = useState<Colour>(() => savedGame()?.orientation ?? 'w'); // Colour at the bottom
+  const [depth, setDepth] = useState(() => savedGame()?.depth ?? DEFAULT_DEPTH);
   const [line, setLine] = useState<TelemetryLine | null>(null);
   const [lines, setLines] = useState<TelemetryLine[]>([]); // Every depth of the current search
   const [book, setBook] = useState<BookPlay | null>(null);
@@ -230,7 +232,8 @@ export function useChessGame() {
     }
   };
 
-  const begin = (load: () => Promise<Position>, me: Colour, orient: boolean) => {
+  /** `resumed` is the saved game that `load` puts back into the engine. */
+  const begin = (load: () => Promise<Position>, me: Colour, orient: boolean, resumed?: SavedGame) => {
     const token = ++generation.current;
     stopPacing(); // The older game's move is dropped once its wait ends
     setMessage(null);
@@ -239,16 +242,22 @@ export function useChessGame() {
       try {
         const position = await load();
         if (token !== generation.current) return;
-        setGame({ token, startFen: position.fen, position, history: [] });
+        setGame({ token, startFen: resumed?.startFen ?? position.fen, position, history: resumed?.history ?? [] });
         setPlayer(me);
         setLine(null);
         setLines([]);
         setBook(null);
         if (orient) setOrientation(me);
-        announce(`New game. You play ${COLOUR_NAMES[me]}.`);
+        announce(`${resumed ? 'Game resumed' : 'New game'}. You play ${COLOUR_NAMES[me]}.`);
       } catch (error) {
         report(error, token);
-        if (token !== generation.current || !gameRef.current.position) return;
+        if (token !== generation.current) return;
+        if (!gameRef.current.position) {
+          if (!resumed) return;
+          saveGame(null); // It cannot be restored, so start afresh
+          void newGame(me);
+          return;
+        }
         // The engine kept the old game, so carry on with it, including its own move
         setGame({ ...gameRef.current, token });
         side = player;
@@ -258,6 +267,9 @@ export function useChessGame() {
   };
 
   const newGame = (me: Colour = player) => begin(() => client.newGame(), me, true);
+
+  const resume = (kept: SavedGame) =>
+    begin(() => client.setPosition(kept.startFen, kept.history.map((m) => m.uci)), kept.player, false, kept);
 
   const loadFen = (fen: string, me: Colour) => {
     const text = fen.trim();
@@ -315,11 +327,14 @@ export function useChessGame() {
     void run(token, () => engineMove(token, player));
   };
 
-  /** Loads the engine and starts the first game; a failed load can be retried with this. */
+  /** Loads the engine and resumes or starts a game; a failed load can be retried with this. */
   const start = () => {
     const token = generation.current;
     return client.init().then(
-      () => begin(() => client.newGame(), player, true),
+      () => {
+        const kept = savedGame();
+        return kept ? resume(kept) : newGame(player);
+      },
       (error: unknown) => report(error, token),
     );
   };
@@ -368,12 +383,18 @@ export function useChessGame() {
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
+    const { position, startFen, history } = game;
+    // Not before there is a position, or mounting would overwrite the game about to be resumed
+    if (position) saveGame({ startFen, history, player, orientation, depth });
+  }, [game, player, orientation, depth]);
+
+  useEffect(() => {
     void start();
     return () => {
       dropAll();
       client.dispose();
     };
-    // Start once per mount; start only uses the stable client and the initial player
+    // Start once per mount; start only uses the stable client and the initial state
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 

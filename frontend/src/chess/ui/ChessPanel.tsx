@@ -119,6 +119,7 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
           fen={position?.fen ?? null} pgn={pgn} onCopied={chess.announce} />
         <Controls
           disabled={controlsDisabled}
+          initialColour={player}
           depth={chess.depth}
           onDepth={chess.setDepth}
           onNewGame={chess.newGame}
