@@ -83,6 +83,18 @@ body {
   box-sizing: border-box;
 }
 
+/* Without JavaScript the app never fills #root; make way for the noscript text */
+@media (scripting: none) {
+  #root {
+    display: none;
+  }
+
+  html,
+  body {
+    overflow: auto;
+  }
+}
+
 /* Element defaults live in the base layer so Tailwind utilities can override them. */
 @layer base {
   body {
