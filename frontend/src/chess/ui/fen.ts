@@ -22,6 +22,9 @@ export const PIECE_NAMES: Record<PieceType, string> = {
 };
 export const COLOUR_NAMES: Record<Colour, string> = { w: 'White', b: 'Black' };
 
+/** No real position needs more; longer text never reaches the engine. */
+export const MAX_FEN_LENGTH = 100;
+
 const FILES = 'abcdefgh';
 const PIECE_TYPES: readonly string[] = ['p', 'n', 'b', 'r', 'q', 'k'];
 
@@ -49,6 +52,7 @@ export function parseBoard(fen: string): BoardSquares {
 
 /** A cheap shape check, so an obviously bad FEN never interrupts the game. The engine checks the rest. */
 export function looksLikeFen(fen: string): boolean {
+  if (fen.length > MAX_FEN_LENGTH) return false;
   const [board = '', side, castling = '-', enPassant = '-', ...counters] = fen.split(/\s+/);
   const ranks = board.split('/');
   const rankOk = (rank: string) =>
@@ -63,7 +67,7 @@ export function looksLikeFen(fen: string): boolean {
     castling !== '' &&
     /^(-|[a-h][36])$/.test(enPassant) &&
     counters.length <= 2 &&
-    counters.every((n) => /^\d+$/.test(n))
+    counters.every((n) => /^\d{1,4}$/.test(n)) // The engine reads at most four digits
   );
 }
 

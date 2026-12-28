@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { MAX_FEN_LENGTH } from './fen';
 import type { Colour } from './fen';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
@@ -12,11 +13,14 @@ const BUTTON =
 
 interface ControlsProps {
   disabled: boolean;
+  initialColour: Colour; // The colour of a resumed game
   depth: number;
   onDepth: (depth: number) => void;
   onNewGame: (colour: Colour) => void;
   onFlip: () => void;
-  onLoadFen: (fen: string) => void;
+  canTakeBack: boolean;
+  onTakeBack: () => void;
+  onLoadFen: (fen: string, colour: Colour) => void;
   children?: ReactNode; // A further section at the end of "More options"
 }
 
@@ -26,13 +30,13 @@ const SECTION = 'mt-4 border-t border-[#1f3c5c]/15 pt-3';
 
 const DEPTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen, children }: ControlsProps) {
-  const [colour, setColour] = useState<Colour>('w');
+export default function Controls({ disabled, initialColour, depth, onDepth, onNewGame, onFlip, canTakeBack, onTakeBack, onLoadFen, children }: ControlsProps) {
+  const [colour, setColour] = useState(initialColour);
   const [fen, setFen] = useState('');
 
   const submitFen = (event: FormEvent) => {
     event.preventDefault();
-    if (fen.trim()) onLoadFen(fen);
+    if (fen.trim()) onLoadFen(fen, colour);
   };
 
   return (
@@ -55,6 +59,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
         </label>
         <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
         <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
+        <button type="button" disabled={!canTakeBack} onClick={onTakeBack} className={BUTTON}>Take back</button>
       </div>
 
       <details className="group">
@@ -76,7 +81,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
       <form onSubmit={submitFen} className={`grid gap-1 ${SECTION}`}>
         <label htmlFor="start-fen" className={LABEL}>Start from FEN</label>
         <div className="flex min-w-0 gap-2">
-          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false}
+          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false} maxLength={MAX_FEN_LENGTH}
             className={`${FIELD} min-w-0 flex-1 font-mono text-xs`} />
           <button type="submit" disabled={disabled} className={BUTTON}>Load</button>
         </div>

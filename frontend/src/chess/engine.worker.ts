@@ -2,6 +2,7 @@ import createChessEngine from './engine/chess-engine.js';
 import type { ChessEngineModule, ChessStatus, Pointer } from './engine/chess-engine.js';
 import wasmUrl from './engine/chess-engine.wasm?url';
 import { ChessError } from './backend';
+import { isInsufficientMaterial } from './material';
 import { parsePv, parseRequest, START_FEN } from './protocol';
 import type {
   ChessErrorCode,
@@ -85,10 +86,12 @@ function readPosition({ module, handle }: Engine): Position {
   const status = module._chess_status(handle);
   const inCheck = module._chess_in_check(handle);
   if (!isChessStatus(status) || inCheck < 0) throw new ChessError('engine-fault', 'Position unreadable');
+  const fen = module.UTF8ToString(module._chess_fen(handle));
+  const name = STATUS_NAMES[status];
   return {
-    fen: module.UTF8ToString(module._chess_fen(handle)),
+    fen,
     legalMoves: module.UTF8ToString(module._chess_legal_moves(handle)).split(' ').filter(Boolean),
-    status: STATUS_NAMES[status],
+    status: name === 'ongoing' && isInsufficientMaterial(fen) ? 'draw-insufficient-material' : name,
     inCheck: inCheck === 1,
   };
 }

@@ -77,7 +77,7 @@ describe('pgnResult', () => {
   });
 
   it('draws on stalemate, repetition and the fifty-move rule', () => {
-    for (const status of ['stalemate', 'draw-repetition', 'draw-fifty-moves'] as const) {
+    for (const status of ['stalemate', 'draw-repetition', 'draw-fifty-moves', 'draw-insufficient-material'] as const) {
       expect(pgnResult(at(START_FEN, status))).toBe('1/2-1/2');
     }
   });

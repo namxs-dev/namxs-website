@@ -79,7 +79,8 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
       : '';
 
   const compact = engine.status === 'failed' || engine.status === 'unavailable' || stalled || Boolean(problem?.detail);
-  const canRestart = engine.status === 'failed';
+  const canRetryLoad = engine.status === 'unavailable' && engine.error.code !== 'unsupported';
+  const canRestart = engine.status === 'failed' || canRetryLoad;
 
   // --board: the board's width. From lg it is the left column; at md (stacked) it caps the
   // board so the status line and the first telemetry card stay in view. Phones stay full width.
@@ -95,7 +96,7 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
           {(canRestart || stalled) && (
             <div className="mt-1 flex flex-wrap gap-2">
               {canRestart && (
-                <button type="button" onClick={chess.restart} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Restart engine</button>
+                <button type="button" onClick={chess.restart} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">{canRetryLoad ? 'Retry' : 'Restart engine'}</button>
               )}
               {stalled && (
                 <button type="button" onClick={chess.retryEngineMove} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Retry engine move</button>
@@ -118,10 +119,13 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
           fen={position?.fen ?? null} pgn={pgn} onCopied={chess.announce} />
         <Controls
           disabled={controlsDisabled}
+          initialColour={player}
           depth={chess.depth}
           onDepth={chess.setDepth}
           onNewGame={chess.newGame}
           onFlip={chess.flip}
+          canTakeBack={chess.canTakeBack}
+          onTakeBack={chess.takeBack}
           onLoadFen={chess.loadFen}
         >
           <Benchmark state={bench.state} blocked={benchBlocked} onRun={bench.run} onCancel={bench.cancel} headingRef={benchHeading} />

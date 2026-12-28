@@ -28,6 +28,7 @@ export function pgnResult(position: Position): PgnResult {
     case 'stalemate':
     case 'draw-repetition':
     case 'draw-fifty-moves':
+    case 'draw-insufficient-material':
       return '1/2-1/2';
     default:
       return position.status satisfies never;
