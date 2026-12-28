@@ -2,7 +2,7 @@ import type { Colour, PieceType } from './fen';
 
 /*
  * Line-art pieces on a 24-unit square. The paths are adapted from lucide's chess icons
- * (ISC licence, https://lucide.dev/license), which match the dock icons; their open parts are
+ * (ISC licence, copyright Lucide Contributors, https://lucide.dev/license), which match the dock icons; their open parts are
  * closed here so that each piece has a silhouette to fill.
  */
 interface Shape {

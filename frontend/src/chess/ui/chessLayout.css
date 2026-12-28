@@ -33,7 +33,7 @@
 /* Tablets: stacked, the board capped so that the status line stays in view */
 @media (min-width: 48rem) and (max-width: 63.999rem) {
   .chess-layout {
-    --above: 31rem;
+    --above: 28rem;
     --board: max(18rem, min(28rem, 100dvh - var(--above) - var(--tall-status)));
   }
 
@@ -48,14 +48,14 @@
 /* Desktop: the board is the left column and never narrower than 18rem; the sheet scrolls */
 @media (min-width: 64rem) {
   .chess-layout {
-    --above: 26rem;
+    --above: 24.75rem;
     --board: max(18rem, min(32rem, 100dvh - var(--above) - var(--tall-status)));
   }
 }
 
 @media (min-width: 80rem) {
   .chess-layout {
-    --above: 28rem;
+    --above: 24.1rem;
   }
 }
 
@@ -83,7 +83,7 @@
 /* Phone landscape: the whole board stays in view, everything else scrolls beside it */
 @media (min-width: 35rem) and (max-width: 63.999rem) and (max-height: 499px) {
   .chess-layout {
-    --above: 10.5rem;
+    --above: 9.75rem;
     --board: max(9rem, 100dvh - var(--above));
   }
 
