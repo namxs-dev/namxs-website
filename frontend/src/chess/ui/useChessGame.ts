@@ -61,6 +61,8 @@ export function resultText(position: Position): string | null {
       return 'Draw by threefold repetition.';
     case 'draw-fifty-moves':
       return 'Draw by the fifty-move rule.';
+    case 'draw-insufficient-material':
+      return 'Draw by insufficient material.';
     default:
       return position.status satisfies never;
   }

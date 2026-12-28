@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ChessError } from '../backend';
 import type { ChessErrorCode } from '../protocol';
-import { engineProblem } from './useChessGame';
+import { engineProblem, resultText } from './useChessGame';
 
 const down = (status: 'unavailable' | 'failed', code: ChessErrorCode) =>
   engineProblem({ status, error: new ChessError(code, 'detail') });
@@ -21,5 +21,12 @@ describe('engineProblem', () => {
 
   it.each(['idle', 'loading', 'ready', 'thinking'] as const)('reports nothing while %s', (status) => {
     expect(engineProblem({ status })).toBeNull();
+  });
+});
+
+describe('resultText', () => {
+  it('names a draw by insufficient material', () => {
+    const position = { fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1', legalMoves: [], inCheck: false };
+    expect(resultText({ ...position, status: 'draw-insufficient-material' })).toBe('Draw by insufficient material.');
   });
 });
