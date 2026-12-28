@@ -6,6 +6,7 @@ import { MoveList, Telemetry } from './Telemetry';
 import { sideToMove } from './fen';
 import { pgnResult, playerNames, toPgn } from './pgn';
 import { resultText, SEARCH_TIME_MS, useChessGame } from './useChessGame';
+import './chessLayout.css';
 
 const INTRO =
   'chess-nn-eval, compiled from C++ to WebAssembly and running in a worker in your browser: iterative-deepening ' +
@@ -82,14 +83,12 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
   const canRetryLoad = engine.status === 'unavailable' && engine.error.code !== 'unsupported';
   const canRestart = engine.status === 'failed' || canRetryLoad;
 
-  // --board: the board's width. From lg it is the left column; at md (stacked) it caps the
-  // board so the status line and the first telemetry card stay in view. Phones stay full width.
   return (
-    <div className={`sm:col-span-12 grid min-w-0 gap-5 ${compact
-      ? '[--board:min(32rem,calc(100dvh-30.5rem))] md:max-lg:[--board:max(18rem,min(28rem,calc(100dvh-37rem)))] xl:[--board:min(32rem,calc(100dvh-32.5rem))]'
-      : '[--board:min(32rem,calc(100dvh-24.5rem))] md:max-lg:[--board:max(18rem,min(28rem,calc(100dvh-31rem)))] xl:[--board:min(32rem,calc(100dvh-26.5rem))]'} lg:grid-cols-[var(--board)_minmax(0,1fr)]`}>
-      <div className="grid min-w-0 content-start gap-2 md:max-lg:max-w-[var(--board)]">
+    <div className="chess-layout sm:col-span-12" data-compact={compact || undefined}>
+      <div className="chess-board">
         <Board position={position} orientation={chess.orientation} lastMove={lastMove} interactive={yourTurn && !benching} onMove={chess.play} />
+      </div>
+      <div className="chess-status grid content-start gap-2">
         <div className="grid gap-1 text-[#1f3c5c]">
           <p className="m-0 text-lg font-bold leading-tight">{status}</p>
           {problem?.detail && <p className="m-0 break-words text-xs leading-snug text-[#4b5563]">{problem.detail}</p>}
@@ -111,7 +110,7 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
         </p>
       </div>
       {/* Stretches to the board's height from lg; the move list takes whatever is left */}
-      <div className="flex min-w-0 flex-col gap-3">
+      <div className="chess-side flex flex-col gap-3">
         {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
         <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
         <Telemetry line={line} lines={lines} book={book} thinking={engineTurn} note="C++ → WASM · classical eval" />
