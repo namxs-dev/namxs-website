@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // Vercel provides the project's production domain while building, and switches to a custom
 // domain once there is one
-const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'namxs.com'}`
+const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'namxz.com'}`
 
 const siteUrl: Plugin = {
   name: 'site-url',

@@ -1,4 +1,4 @@
-# namxs-website frontend
+# namxz-website frontend
 
 The site itself: a static single-page app. See the [repository README](../README.md) for what it shows.
 

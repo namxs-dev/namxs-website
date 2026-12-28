@@ -19,19 +19,19 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
       }`}>
         {isHome && (
           <div className="p-1 relative z-10 -mb-8 [@media(max-height:519px)]:hidden">
-            <SnoutMark title="namxs logo" strokeWidth={0.47} className="w-32 h-32 select-none text-[#1f3c5c]" />
+            <SnoutMark title="namxz logo" strokeWidth={0.47} className="w-32 h-32 select-none text-[#1f3c5c]" />
           </div>
         )}
 
         <div className="px-6 pb-2 pt-1 relative z-0">
           <h1 className={`wordmark select-none ${isHome ? '[@media(max-height:519px)]:my-3 [@media(max-height:519px)]:text-[36px]' : 'my-2 text-[28px] lg:my-3 lg:text-[40px] [@media(max-height:499px)]:my-0 [@media(max-height:499px)]:text-[22px]'}`}>
-            {isHome ? 'namxs' : (
+            {isHome ? 'namxz' : (
               <a
                 href={tabHash('home')}
-                aria-label="namxs, go to Home"
+                aria-label="namxz, go to Home"
                 className="pointer-events-auto relative block rounded-lg transition-transform duration-150 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1f3c5c]"
               >
-                namxs
+                namxz
               </a>
             )}
           </h1>

@@ -24,7 +24,7 @@ describe('toPgn', () => {
     const pgn = toPgn(game({ history: sans('e4', 'e5', 'Nf3'), result: '*' }));
     expect(parts(pgn).tags).toEqual([
       '[Event "Casual game"]',
-      '[Site "namxs"]',
+      '[Site "namxz"]',
       '[Date "2026.01.05"]',
       '[Round "-"]',
       '[White "You"]',

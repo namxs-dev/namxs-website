@@ -23,4 +23,4 @@ export function tabFromHash(hash: string): TabId {
 }
 
 export const pageTitle = (id: TabId) =>
-  id === 'home' ? 'namxs · Systems software engineer' : `${TAB_LABELS[id]} · namxs`;
+  id === 'home' ? 'namxz · Systems software engineer' : `${TAB_LABELS[id]} · namxz`;

@@ -1,7 +1,7 @@
 # chess-engine (generated)
 
 `chess-engine.js` and `chess-engine.wasm` are build output of
-[chess-nn-eval](https://github.com/namxs-dev/chess-nn-eval), committed because the site
+[chess-nn-eval](https://github.com/namxz/chess-nn-eval), committed because the site
 host has no Emscripten. Do not edit them, or `chess-engine.d.ts`, by hand.
 
 - Source commit: `563fb14` on branch `feat/search-pv` (not yet merged into `main`)
