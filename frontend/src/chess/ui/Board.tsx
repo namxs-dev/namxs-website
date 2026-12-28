@@ -6,6 +6,8 @@ import type { Colour, PieceType } from './fen';
 import { PieceIcon } from './Piece';
 
 const PROMOTIONS: PieceType[] = ['q', 'r', 'b', 'n'];
+// A rank or file label in a corner of an edge square, clear of the piece; the square's name is its label
+const COORDINATE = 'pointer-events-none absolute text-[length:max(9px,2.2cqw)] leading-none tabular-nums text-[#1f3c5c]';
 
 interface BoardProps {
   position: Position | null;
@@ -101,7 +103,7 @@ export default function Board({ position, orientation, lastMove, interactive, on
 
   return (
     <div className="@container relative w-full">
-      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-xl border border-[#1f3c5c]">
+      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-lg border border-[#1f3c5c]">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((row) => (
           <div role="row" key={row} className="contents">
             {order.slice(row * 8, row * 8 + 8).map((square, col) => {
@@ -114,7 +116,7 @@ export default function Board({ position, orientation, lastMove, interactive, on
                 : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.5)]`
                 : dark ? 'bg-[#8ea2b8]' : 'bg-[#f6efe0]';
               return (
-                <div role="gridcell" key={square}>
+                <div role="gridcell" key={square} className="relative">
                   <button
                     type="button"
                     ref={(el) => { buttons.current[index] = el; }}
@@ -129,6 +131,9 @@ export default function Board({ position, orientation, lastMove, interactive, on
                       <span aria-hidden="true" className={`absolute rounded-full ${piece ? 'inset-[6%] border-[0.7cqw] border-[#1f3c5c]/75' : 'h-[3cqw] w-[3cqw] bg-[#1f3c5c]/75'}`} />
                     )}
                   </button>
+                  {/* Outside the button, so that they are no part of its name */}
+                  {col === 0 && <span aria-hidden="true" className={`${COORDINATE} left-[2px] top-[2px]`}>{squareName(square)[1]}</span>}
+                  {row === 7 && <span aria-hidden="true" className={`${COORDINATE} bottom-px right-[2px]`}>{squareName(square)[0]}</span>}
                 </div>
               );
             })}
