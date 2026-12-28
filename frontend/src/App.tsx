@@ -1,64 +1,66 @@
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
-import { BENCH_HASH, type TabId } from './tabs'
+import { BENCH_HASH, pageTitle, tabFromHash, tabHash, type TabId } from './tabs'
 import ContentArea from './components/ContentArea'
-import LoadingScreen, { LOAD_MS } from './components/LoadingScreen'
 
 import { useState, useLayoutEffect, useRef, useEffect } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+
+const FADE_MS = 150; // Matches --animate-fade-in in index.css
+const SLIDE_MS = 500;
 
 function App() {
-  // The one deep link, BENCH_HASH (the Projects tab's benchmark link, or a page loaded with it):
-  // it opens the Chess tab and asks it to show its benchmark until it has
-  const linkedToBench = () => location.hash === BENCH_HASH;
-  const [activeTab, setActiveTab] = useState<TabId>(() => (linkedToBench() ? 'chess' : 'home'));
-  const [benchRequested, setBenchRequested] = useState(linkedToBench);
-  const [isLoading, setIsLoading] = useState(true);
-  const [springing, setSpringing] = useState(false);
-  const reducedMotion = useReducedMotion();
-  const springTimer = useRef<number>(0);
-  // Only tab changes spring; resize and font re-measures snap.
-  const selectTab = (id: TabId) => {
-    setSpringing(true);
-    setActiveTab(id);
-    if (id !== 'chess') setBenchRequested(false);
-    window.clearTimeout(springTimer.current);
-    springTimer.current = window.setTimeout(() => setSpringing(false), 700);
-  };
-  useEffect(() => () => window.clearTimeout(springTimer.current), []);
-
-  useEffect(() => {
-    // Cleared at once, so following the link again is a new hash change
-    const clearHash = () => history.replaceState(history.state, '', location.pathname + location.search);
-    if (linkedToBench()) clearHash(); // Page load: the state above already holds it
-    const follow = () => {
-      if (!linkedToBench()) return;
-      clearHash();
-      setActiveTab('chess');
-      setBenchRequested(true);
-    };
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
-  }, []);
-
-  // Refs to measure real rendered heights before the first paint
+  // The first two also measure real rendered heights before the first paint
   const brandHeroRef = useRef<HTMLDivElement>(null);
   const navRef       = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState({ vw: 1280, vh: 800, heroH: 180, navH: 60 });
+  const sheetRef     = useRef<HTMLDivElement>(null);
+  const heroHadFocus = useRef(false); // When the last tab change began
+  // `leaving` is the tab whose sheet still fades out after Home was opened
+  const [view, setView] = useState<{ tab: TabId; leaving: TabId | null }>(() => ({ tab: tabFromHash(location.hash), leaving: null }));
+  // From the benchmark link until the Chess tab has shown its benchmark
+  const [benchRequested, setBenchRequested] = useState(() => location.hash === BENCH_HASH);
+  const [sliding, setSliding] = useState(false);
 
   useEffect(() => {
-    // Short intro: mark draws on (~300 ms), then a ~250 ms fade-out exit
-    document.body.classList.add('loading');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-      document.body.classList.remove('loading');
-    }, reduced ? 0 : LOAD_MS);
+    let slideTimer = 0;
+    // Reduced to the plain Chess link at once, so following it again is a new hash change
+    const settleBenchHash = () => {
+      if (location.hash === BENCH_HASH) history.replaceState(history.state, '', tabHash('chess'));
+    };
+    const follow = () => {
+      const tab = tabFromHash(location.hash);
+      heroHadFocus.current = brandHeroRef.current?.contains(document.activeElement) ?? false;
+      setView((v) => ({ tab, leaving: tab === 'home' && v.tab !== 'home' ? v.tab : null }));
+      setBenchRequested(location.hash === BENCH_HASH);
+      settleBenchHash();
+      // Only tab changes slide; resize and font re-measures snap.
+      setSliding(true);
+      window.clearTimeout(slideTimer);
+      slideTimer = window.setTimeout(() => setSliding(false), SLIDE_MS);
+    };
+    settleBenchHash(); // Page load: the state above already holds it
+    window.addEventListener('hashchange', follow);
     return () => {
-      clearTimeout(timer);
-      document.body.classList.remove('loading');
+      window.removeEventListener('hashchange', follow);
+      window.clearTimeout(slideTimer);
     };
   }, []);
+
+  useEffect(() => {
+    if (!view.leaving) return;
+    const timer = window.setTimeout(() => setView((v) => ({ ...v, leaving: null })), FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [view.leaving]);
+
+  useEffect(() => {
+    document.title = pageTitle(view.tab);
+    // The hero's links go away with the tab change; without this, keyboard focus goes with them
+    if (!heroHadFocus.current) return;
+    heroHadFocus.current = false;
+    const next = view.tab === 'home' ? navRef.current?.querySelector<HTMLElement>('[aria-current]') : sheetRef.current?.querySelector<HTMLElement>('[role=region]');
+    next?.focus({ preventScroll: true });
+  }, [view.tab]);
+
+  const [dims, setDims] = useState({ vw: 1280, vh: 800, heroH: 180, navH: 60 });
 
   useLayoutEffect(() => {
     const measure = () => setDims(prev => {
@@ -82,16 +84,17 @@ function App() {
     };
   }, []);
 
-  const isHome = activeTab === 'home';
-  const spring = springing && !reducedMotion ? { type: 'spring' as const, bounce: 0, duration: 0.6 } : { duration: 0 };
-  const fade = { duration: reducedMotion ? 0 : 0.15, ease: 'easeOut' as const };
+  const isHome = view.tab === 'home';
+  const sheetTab = isHome ? view.leaving : view.tab;
+  const slide = sliding ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none' : '';
   const { vw, vh, heroH, navH } = dims;
   const short = vh < 500;
 
   // ── Home state ──────────────────────────────────────────────
-  // Slightly above vertical centre (~44% of vh) — proportional on all screens
-  const heroHomeY = (vh - heroH) / 2 - vh * 0.06;
-  const navHomeY  = heroHomeY + heroH - 16; // pulled up to overlap padding
+  // Slightly above vertical centre (~44% of vh) — proportional on all screens.
+  // Clamped so that the nav stays on screen when zoomed in far
+  const heroHomeY = Math.max(0, (vh - heroH) / 2 - vh * 0.06);
+  const navHomeY  = Math.min(heroHomeY + heroH - 16, vh - navH - 8); // pulled up to overlap padding
 
   // ── Tab state ───────────────────────────────────────────────
   const heroTabY = 4;                   // hero tucked closer to top
@@ -103,73 +106,50 @@ function App() {
 
   const sheetMaxH = Math.max(0, vh - contentTop - contentBottom);
 
+  // On the way Home the hero grows; the sheet fades out where it was
+  const [sheet, setSheet] = useState({ top: contentTop, height: sheetMaxH });
+  if (!isHome && (sheet.top !== contentTop || sheet.height !== sheetMaxH)) setSheet({ top: contentTop, height: sheetMaxH });
+
   return (
     <div className="relative w-full h-[100dvh] bg-[#f9f4e8] overflow-hidden text-[#1f3c5c] font-sans">
-      <AnimatePresence>
-        {isLoading && <LoadingScreen key="loader" heroY={heroHomeY} />}
-      </AnimatePresence>
+      <main>
+        {/* ── Brand Hero ───────────────────────────────────────── */}
+        {/* Fixed + y-transform: slides between centred (home) and near-top (tab).
+            Never participates in flex flow, so nothing can displace it. */}
+        <div
+          ref={brandHeroRef}
+          className={`fixed top-0 left-0 right-0 z-10 flex justify-center pointer-events-none ${slide}`}
+          style={{ transform: `translateY(${isHome ? heroHomeY : heroTabY}px)` }}
+        >
+          <BrandHero isHome={isHome} />
+        </div>
 
-      {/* ── Brand Hero ───────────────────────────────────────── */}
-      {/* Fixed + y-transform: springs between centred (home) and near-top (tab).
-          Never participates in flex flow, so nothing can displace it. */}
-      <motion.div
-        ref={brandHeroRef}
-        className="fixed top-0 left-0 right-0 z-10 flex justify-center pointer-events-none"
-        initial={false}
-        animate={{ 
-          y: isHome ? heroHomeY : heroTabY,
-          opacity: 1 
-        }}
-        transition={spring}
-      >
-        <BrandHero isHome={isHome} onHome={() => selectTab('home')} />
-      </motion.div>
-
-      {/* ── Content Area ─────────────────────────────────────── */}
-      {/* One sheet, always the full available height. It fades only when entering or
-          leaving Home; between tabs only its inner content fades (opacity, 150 ms). */}
-      <AnimatePresence>
-        {!isHome && !isLoading && (
-          <motion.div
-            key="sheet"
-            className={`fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] ${short ? 'rounded-[1.75rem]' : 'rounded-[3rem]'}`}
-            style={{ top: contentTop, height: sheetMaxH, left: '50%', x: '-50%' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={fade}
+        {/* ── Content Area ─────────────────────────────────────── */}
+        {/* One sheet, always the full available height. It fades only when entering or
+            leaving Home; between tabs only its inner content fades in. */}
+        {sheetTab && sheetTab !== 'home' && (
+          <div
+            ref={sheetRef}
+            className={`fixed z-10 left-1/2 -translate-x-1/2 w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] animate-fade-in transition-opacity duration-150 motion-reduce:transition-none ${short ? 'rounded-[1.75rem]' : 'rounded-[2rem] sm:rounded-[3rem]'} ${isHome ? 'opacity-0 pointer-events-none' : ''}`}
+            style={sheet}
           >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeTab}
-                className="flex min-h-0 flex-1 flex-col"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={fade}
-              >
-                <ContentArea activeTab={activeTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
+            <div key={sheetTab} className="flex min-h-0 flex-1 flex-col animate-fade-in">
+              <ContentArea activeTab={sheetTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
+            </div>
+          </div>
         )}
-      </AnimatePresence>
+      </main>
 
       {/* ── Navigation ───────────────────────────────────────── */}
-      {/* Fixed + y-transform: springs between just-below-hero (home) and near-bottom (tab).
+      {/* Fixed + y-transform: slides between just-below-hero (home) and near-bottom (tab).
           Because it's fixed, content area mounting/unmounting cannot affect its position. */}
-      <motion.div
+      <div
         ref={navRef}
-        className="fixed top-0 left-0 right-0 z-20 flex justify-center pointer-events-none"
-        initial={false}
-        animate={{ 
-          y: isHome ? navHomeY : navTabY,
-          opacity: isLoading ? 0 : 1 
-        }}
-        transition={{ ...spring, opacity: { duration: 0.25 } }}
+        className={`fixed top-0 left-0 right-0 z-20 flex justify-center pointer-events-none animate-fade-in ${slide}`}
+        style={{ transform: `translateY(${isHome ? navHomeY : navTabY}px)` }}
       >
-        <Navigation activeTab={activeTab} onTabSelect={selectTab} />
-      </motion.div>
+        <Navigation activeTab={view.tab} />
+      </div>
 
     </div>
   )

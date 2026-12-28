@@ -20,7 +20,10 @@ export default function ProjectCard({ project: p, index }: { project: Project; i
       footer={p.availability}
     >
       <div className={`grid gap-5 ${body}`}>
-        <Diagram />
+        {/* Facts first on phones, where the two stack */}
+        <div className="order-last md:order-none">
+          <Diagram />
+        </div>
         <div className="grid content-start gap-5">
           <dl className="m-0 grid gap-4">
             {p.specs.map(s => (

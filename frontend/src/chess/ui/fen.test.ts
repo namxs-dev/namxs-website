@@ -121,6 +121,18 @@ describe('looksLikeFen', () => {
   ])('rejects %j', (fen) => {
     expect(looksLikeFen(fen)).toBe(false);
   });
+
+  it('allows counters of at most four digits', () => {
+    expect(looksLikeFen('4k3/8/8/8/8/8/8/4K3 w - - 9999 9999')).toBe(true);
+    expect(looksLikeFen('4k3/8/8/8/8/8/8/4K3 w - - 10000 1')).toBe(false);
+    expect(looksLikeFen('4k3/8/8/8/8/8/8/4K3 w - - 0 10000')).toBe(false);
+  });
+
+  it('rejects text above 100 characters, however well formed', () => {
+    const padded = (length: number) => START_FEN.replace(' w ', `${' '.repeat(length - START_FEN.length + 1)}w `);
+    expect(looksLikeFen(padded(100))).toBe(true);
+    expect(looksLikeFen(padded(101))).toBe(false);
+  });
 });
 
 describe('toSan', () => {

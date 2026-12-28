@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { WhiteScore } from '../protocol';
 import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
@@ -103,7 +103,7 @@ export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps)
         )}
       </div>
       {book ? (
-        <p className="m-0 truncate text-sm text-[#1f3c5c]" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
+        <p className="m-0 break-words text-sm text-[#1f3c5c] sm:truncate" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
       ) : rows.length === 0 ? (
         <p className="m-0 text-sm text-[#4b5563]">No search yet.</p>
       ) : (
@@ -156,6 +156,11 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
   const first = fullmoveNumber(startFen);
   const cells = blackFirst ? [null, ...history] : history;
   const rows = Array.from({ length: Math.ceil(cells.length / 2) }, (_, i) => cells.slice(i * 2, i * 2 + 2));
+  // Only the list scrolls: scrollIntoView would move the page and the sheet as well
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [history.length]);
   return (
     // From lg the list has no height of its own (h-0 + grow): it fills the space the board
     // leaves beside it and scrolls, instead of making the column taller than the board.
@@ -164,7 +169,7 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
           The buttons' negative margin keeps the row at the label's height (24px - 2 * 4px). */}
       <div className="mb-2 flex items-center gap-2">
         <p className={`${LABEL} m-0 min-w-0 flex-1 truncate`} title={opening ?? undefined}>
-          Moves{opening && <span className="normal-case tracking-normal"> · {opening}</span>}
+          Moves{opening && <span className="hidden normal-case tracking-normal sm:inline"> · {opening}</span>}
         </p>
         <div className="flex shrink-0 gap-1 -my-1">
           <CopyButton label="FEN" disabled={!fen} text={() => fen ?? ''} onResult={copied('FEN')} />
@@ -175,7 +180,7 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
       {history.length === 0 ? (
         <p className="m-0 min-h-16 text-sm text-[#4b5563] lg:min-h-10">No moves yet.</p>
       ) : (
-        <ol className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar lg:h-0 lg:min-h-10 lg:grow">
+        <ol ref={list} className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar lg:h-0 lg:min-h-10 lg:grow">
           {rows.map(([white, black], i) => (
             <li key={i} className="grid grid-cols-[2.5rem_5rem_5rem] gap-2 text-[#1f3c5c]">
               <span className="text-[#4b5563]">{first + i}.</span>

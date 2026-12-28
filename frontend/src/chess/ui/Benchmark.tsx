@@ -6,7 +6,7 @@ import type { BenchState } from './useBenchmark';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
 const BUTTON =
-  'min-h-11 rounded-full border border-[#1f3c5c]/40 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
+  'min-h-11 rounded-full border border-[#1f3c5c]/60 px-3 py-1.5 text-sm sm:min-h-0 text-[#1f3c5c] hover:bg-[#1f3c5c]/5 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 // The search log's table conventions
 const NUMERIC_CELL = 'border-[#1f3c5c]/20 py-0.5 pl-3 text-right font-normal';
 const TEXT_CELL = 'border-[#1f3c5c]/20 py-0.5 pr-3 text-left font-normal';
@@ -36,7 +36,7 @@ export default function Benchmark({ state, blocked, onRun, onCancel, headingRef 
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* One button, so focus stays on it when Run becomes Cancel */}
-        <button type="button" disabled={showHint} onClick={running ? onCancel : onRun} className={BUTTON}
+        <button type="button" aria-disabled={showHint} onClick={running ? onCancel : showHint ? undefined : onRun} className={BUTTON}
           aria-describedby={showHint ? hintId : undefined}>
           {running ? 'Cancel' : 'Run benchmark'}
         </button>

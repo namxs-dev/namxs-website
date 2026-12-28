@@ -28,6 +28,7 @@ export function pgnResult(position: Position): PgnResult {
     case 'stalemate':
     case 'draw-repetition':
     case 'draw-fifty-moves':
+    case 'draw-insufficient-material':
       return '1/2-1/2';
     default:
       return position.status satisfies never;
@@ -63,7 +64,7 @@ function wrap(tokens: string[]): string {
 export function toPgn({ startFen, history, result, opening, date, white, black }: PgnGame): string {
   const tags: [string, string][] = [
     ['Event', 'Casual game'],
-    ['Site', 'namxs'],
+    ['Site', 'namxz'],
     ['Date', pgnDate(date)],
     ['Round', '-'],
     ['White', white],

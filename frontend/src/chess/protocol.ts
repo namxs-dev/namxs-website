@@ -13,7 +13,8 @@ export type GameStatus =
   | 'checkmate' // The side to move is mated
   | 'stalemate'
   | 'draw-repetition'
-  | 'draw-fifty-moves';
+  | 'draw-fifty-moves'
+  | 'draw-insufficient-material';
 
 export interface Position {
   fen: string;
@@ -59,6 +60,7 @@ const GAME_STATUS_KEYS: Record<GameStatus, true> = {
   stalemate: true,
   'draw-repetition': true,
   'draw-fifty-moves': true,
+  'draw-insufficient-material': true,
 };
 const GAME_STATUSES: readonly string[] = Object.keys(GAME_STATUS_KEYS);
 

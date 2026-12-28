@@ -24,7 +24,7 @@ describe('toPgn', () => {
     const pgn = toPgn(game({ history: sans('e4', 'e5', 'Nf3'), result: '*' }));
     expect(parts(pgn).tags).toEqual([
       '[Event "Casual game"]',
-      '[Site "namxs"]',
+      '[Site "namxz"]',
       '[Date "2026.01.05"]',
       '[Round "-"]',
       '[White "You"]',
@@ -77,7 +77,7 @@ describe('pgnResult', () => {
   });
 
   it('draws on stalemate, repetition and the fifty-move rule', () => {
-    for (const status of ['stalemate', 'draw-repetition', 'draw-fifty-moves'] as const) {
+    for (const status of ['stalemate', 'draw-repetition', 'draw-fifty-moves', 'draw-insufficient-material'] as const) {
       expect(pgnResult(at(START_FEN, status))).toBe('1/2-1/2');
     }
   });

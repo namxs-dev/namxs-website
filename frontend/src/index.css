@@ -1,28 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @import "tailwindcss";
+
+/* Space Mono, Latin only; index.html preloads both files */
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/space-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/space-mono-latin-700-normal.woff2") format("woff2");
+}
 
 @theme {
   --font-sans: "Space Mono", monospace;
   --font-mono: "Space Mono", monospace;
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-draw-on: draw-on 400ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes draw-on {
+    /* The dash exists only while drawing: left on, it would show a seam where the outline closes */
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-fade-in: none;
+    --animate-draw-on: none;
+  }
 }
 
 :root {
   /* Colors */
   --bg: #f9f4e8;          /* page background */
-  --surface: #f4ebde;     /* functional surfaces */
   --text: #1f3c5c;        /* main text */
-  --text-soft: #4b5563;   /* softer text */
-  --accent: #6384a2;      /* accent color */
-  --border: #1f3c5c;      /* outline/borders */
 
   /* Derived Colors */
   --text-h: var(--text);
-  --accent-bg: rgba(99, 132, 162, 0.1);
-  --accent-border: rgba(99, 132, 162, 0.5);
-  --social-bg: rgba(244, 235, 222, 0.7);
-  --shadow:
-    rgba(0, 0, 0, 0.06) 0 10px 15px -3px,
-    rgba(0, 0, 0, 0.03) 0 4px 6px -2px;
 
   /* Fonts */
   --sans: "Space Mono", monospace;
@@ -59,8 +83,16 @@ body {
   box-sizing: border-box;
 }
 
-body.loading {
-  overflow: hidden !important;
+/* Without JavaScript the app never fills #root; make way for the noscript text */
+@media (scripting: none) {
+  #root {
+    display: none;
+  }
+
+  html,
+  body {
+    overflow: auto;
+  }
 }
 
 /* Element defaults live in the base layer so Tailwind utilities can override them. */

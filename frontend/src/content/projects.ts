@@ -15,7 +15,7 @@ export interface Project {
   span: Span;
   /** Language or platform, shown top right. */
   tech: string;
-  /** "In progress" or "Planned"; omitted when the project is simply described. */
+  /** E.g. "In progress" or "Running"; omitted when the project is simply described. */
   status?: string;
   purpose: string;
   diagram: DiagramId;
@@ -39,11 +39,11 @@ export const PROJECTS: Project[] = [
     diagram: 'engine',
     metrics: [
       {
-        label: 'Quiescence',
+        label: 'Quiescence search',
         value: `>20M to 5,086${NB}nodes`,
         note: 'Kiwipete, depth 1, classical evaluation. Before: stopped unfinished at 20M. After: ordered captures, depth cap, delta pruning.',
       },
-      { label: 'Native tests', value: `67${NB}passing` },
+      { label: 'Native tests', value: `71${NB}passing` },
       {
         label: 'In-browser search',
         value: `about 1M${NB}nodes/sec`,
@@ -71,22 +71,32 @@ export const PROJECTS: Project[] = [
     span: 'full',
     tech: 'C++20',
     status: 'In progress',
-    purpose: 'A replicated key-value store, being built on Raft.',
+    purpose: 'A replicated key-value store, built on Raft.',
     diagram: 'kv',
     metrics: [
-      { label: 'Target: throughput', value: `10K+${NB}ops/sec`, note: `Three${NB}nodes. Not measured.` },
-      { label: 'Target: latency', value: `<20${NB}ms`, note: 'Median replication. Not measured.' },
+      {
+        label: 'Throughput',
+        value: `20,651${NB}ops/sec`,
+        note: `256${NB}clients, 128-byte values, half reads. Three nodes on one laptop (Ryzen 9 8945HS), no real network.`,
+      },
+      { label: 'Median latency', value: `12.4${NB}ms`, note: `Same run, request to reply. 99th percentile: 17.2${NB}ms.` },
+      {
+        label: 'Fault simulation',
+        value: `200${NB}seeds`,
+        note: 'Message loss, delay and reordering, partitions, crashes. Safety checked after every step.',
+      },
     ],
     specs: [
       {
-        label: 'Done',
-        value: [
-          'Sharded map, lock striping (std::shared_mutex)',
-          'Append-only write-ahead log, CRC32, crash recovery',
-          'Raft binary RPC framing, leader election with randomised timeouts, heartbeats',
-        ],
+        label: 'Consensus',
+        value: 'Leader election with randomised timeouts, log replication, quorum commit.',
       },
-      { label: 'Next', value: 'Persist Raft term, vote and log. Log replication, TCP transport, fault injection, benchmark driver.' },
+      {
+        label: 'Durability',
+        value: 'Term, vote and log are synced to disk before a node acts on them. CRC32-checked log, crash recovery.',
+      },
+      { label: 'Storage', value: 'Sharded in-memory map, lock striping (std::shared_mutex).' },
+      { label: 'In review', value: 'TCP transport, client gateway, benchmark driver, snapshots.' },
     ],
     availability: 'Private repo',
   },
@@ -110,14 +120,16 @@ export const PROJECTS: Project[] = [
     title: 'Homelab',
     span: 'half',
     tech: 'Linux',
-    status: 'Planned',
-    purpose: 'A single-box home server, not deployed yet.',
+    status: 'Running',
+    purpose: 'A single-box home server, reachable only over a private VPN.',
     diagram: 'homelab',
     metrics: [],
     specs: [
       { label: 'Hardware', value: `Dell OptiPlex 3080 Micro, i5-10500T (6${NB}cores, 12${NB}threads), 32${NB}GB DDR4.` },
-      { label: 'Setup', value: 'Linux, Docker Compose, reverse proxy.' },
-      { label: 'Services', value: 'namxs.com, C++ chess inference endpoint, Jellyfin / Plex, Immich, private Minecraft server.' },
+      { label: 'Setup', value: 'Ubuntu Server, Docker, Nginx reverse proxy, Tailscale. No public ports.' },
+      { label: 'Services', value: 'Immich (photos), Jellyfin (media), Beszel (monitoring).' },
+      { label: 'Backups', value: 'Mirrored every night to a second disk.' },
+      { label: 'Planned', value: 'C++ chess inference endpoint.' },
     ],
   },
 ];

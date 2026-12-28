@@ -3,17 +3,11 @@ import type { KeyboardEvent } from 'react';
 import type { Position } from '../protocol';
 import { COLOUR_NAMES, PIECE_NAMES, parseBoard, sideToMove, squareIndex, squareName } from './fen';
 import type { Colour, PieceType } from './fen';
+import { PieceIcon } from './Piece';
 
-// U+FE0E asks for the text glyph, not an emoji
-const GLYPHS: Record<PieceType, string> = {
-  k: '♚︎',
-  q: '♛︎',
-  r: '♜︎',
-  b: '♝︎',
-  n: '♞︎',
-  p: '♟︎',
-};
 const PROMOTIONS: PieceType[] = ['q', 'r', 'b', 'n'];
+// A rank or file label in a corner of an edge square, clear of the piece; the square's name is its label
+const COORDINATE = 'pointer-events-none absolute text-[length:max(9px,2.2cqw)] leading-none tabular-nums text-[#1f3c5c]';
 
 interface BoardProps {
   position: Position | null;
@@ -38,12 +32,12 @@ export default function Board({ position, orientation, lastMove, interactive, on
   const order = displayOrder(orientation);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focus, setFocus] = useState(0); // Index into `order`
-  // Remembered per position, so a new position clears them without an effect
-  const [selection, setSelection] = useState<{ fen: string; square: number } | null>(null);
-  const [promotion, setPromotion] = useState<{ fen: string; move: string } | null>(null);
+  // Remembered per position object, so a new one clears them without an effect, even with the same FEN
+  const [selection, setSelection] = useState<{ position: Position | null; square: number } | null>(null);
+  const [promotion, setPromotion] = useState<{ position: Position | null; move: string } | null>(null);
 
-  const selected = selection?.fen === fen ? selection.square : null;
-  const pendingPromotion = promotion?.fen === fen ? promotion.move : null;
+  const selected = selection && selection.position === position ? selection.square : null;
+  const pendingPromotion = promotion && promotion.position === position ? promotion.move : null;
   const moves = position?.legalMoves ?? [];
   const toMove = sideToMove(fen);
   const fromSelected = selected === null ? [] : moves.filter((m) => m.startsWith(squareName(selected)));
@@ -53,14 +47,23 @@ export default function Board({ position, orientation, lastMove, interactive, on
     : -1;
   const lastSquares = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)].map(squareIndex) : [];
 
+  const focusSquare = (name: string) => {
+    const index = order.indexOf(squareIndex(name));
+    setFocus(index);
+    buttons.current[index]?.focus();
+  };
+
   /** Escape returns focus to the pawn; focus or a click elsewhere just closes it. */
   const closePromotion = (refocus: boolean) => {
-    if (refocus && pendingPromotion) {
-      const index = order.indexOf(squareIndex(pendingPromotion.slice(0, 2)));
-      setFocus(index);
-      buttons.current[index]?.focus();
-    }
+    if (refocus && pendingPromotion) focusSquare(pendingPromotion.slice(0, 2));
     setPromotion(null);
+  };
+
+  /** The picker goes, so focus moves to the square the piece lands on. */
+  const promote = (move: string, type: PieceType) => {
+    focusSquare(move.slice(2, 4));
+    setPromotion(null);
+    onMove(`${move}${type}`);
   };
 
   const choose = (square: number) => {
@@ -69,13 +72,13 @@ export default function Board({ position, orientation, lastMove, interactive, on
     if (selected !== null && targets.has(square)) {
       const candidates = fromSelected.filter((m) => m.slice(2, 4) === squareName(square));
       const [first] = candidates;
-      if (candidates.length > 1 && first) setPromotion({ fen, move: first.slice(0, 4) });
+      if (candidates.length > 1 && first) setPromotion({ position, move: first.slice(0, 4) });
       else if (first) onMove(first);
       setSelection(null);
       return;
     }
     const canMove = moves.some((m) => m.startsWith(squareName(square)));
-    setSelection(canMove && square !== selected ? { fen, square } : null);
+    setSelection(canMove && square !== selected ? { position, square } : null);
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -100,7 +103,7 @@ export default function Board({ position, orientation, lastMove, interactive, on
 
   return (
     <div className="@container relative w-full">
-      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-xl border border-[#1f3c5c]">
+      <div role="grid" aria-label="Chess board" className="grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-lg border border-[#1f3c5c]">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((row) => (
           <div role="row" key={row} className="contents">
             {order.slice(row * 8, row * 8 + 8).map((square, col) => {
@@ -108,12 +111,12 @@ export default function Board({ position, orientation, lastMove, interactive, on
               const piece = squares[square];
               const dark = (Math.floor(square / 8) + (square % 8)) % 2 === 0;
               const tint =
-                square === checkedKing ? 'bg-[#d9a98c]'
+                square === checkedKing ? 'bg-[#d9a98c] shadow-[inset_0_0_0_max(2px,0.7cqw)_#9a3b28]'
                 : square === selected ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_#1f3c5c]`
-                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.5)]`
+                : lastSquares.includes(square) ? `${dark ? 'bg-[#6f86a2]' : 'bg-[#e4d8b4]'} shadow-[inset_0_0_0_0.5cqw_rgb(31_60_92/0.75)]`
                 : dark ? 'bg-[#8ea2b8]' : 'bg-[#f6efe0]';
               return (
-                <div role="gridcell" key={square}>
+                <div role="gridcell" key={square} className="relative">
                   <button
                     type="button"
                     ref={(el) => { buttons.current[index] = el; }}
@@ -121,17 +124,16 @@ export default function Board({ position, orientation, lastMove, interactive, on
                     aria-label={describe(square)}
                     onClick={() => { setFocus(index); choose(square); }}
                     onKeyDown={(e) => onKeyDown(e, index)}
-                    className={`relative flex h-full w-full items-center justify-center leading-none text-[9cqw] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
+                    className={`relative flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
                   >
-                    {piece && (
-                      <span aria-hidden="true" className={piece.colour === 'w' ? 'text-[#fffdf6] [-webkit-text-stroke:1px_#1f3c5c] [paint-order:stroke_fill]' : 'text-[#1f3c5c]'}>
-                        {GLYPHS[piece.type]}
-                      </span>
-                    )}
+                    {piece && <PieceIcon type={piece.type} colour={piece.colour} className="h-[78%] w-[78%]" />}
                     {targets.has(square) && (
                       <span aria-hidden="true" className={`absolute rounded-full ${piece ? 'inset-[6%] border-[0.7cqw] border-[#1f3c5c]/75' : 'h-[3cqw] w-[3cqw] bg-[#1f3c5c]/75'}`} />
                     )}
                   </button>
+                  {/* Outside the button, so that they are no part of its name */}
+                  {col === 0 && <span aria-hidden="true" className={`${COORDINATE} left-[2px] top-[2px]`}>{squareName(square)[1]}</span>}
+                  {row === 7 && <span aria-hidden="true" className={`${COORDINATE} bottom-px right-[2px]`}>{squareName(square)[0]}</span>}
                 </div>
               );
             })}
@@ -141,12 +143,14 @@ export default function Board({ position, orientation, lastMove, interactive, on
       {pendingPromotion && (
         <div role="group" aria-label="Promote to" onKeyDown={(e) => e.key === 'Escape' && closePromotion(true)}
           onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && closePromotion(false)}
+          // Safari and Firefox on macOS do not focus a clicked button: the blur would close this before the click
+          onMouseDown={(e) => e.preventDefault()}
           className="absolute inset-x-[10%] top-1/2 -translate-y-1/2 flex justify-center gap-2 rounded-xl border border-[#1f3c5c]/40 bg-[#f4ebde] p-3">
           {PROMOTIONS.map((type, i) => (
             <button key={type} type="button" autoFocus={i === 0} aria-label={PIECE_NAMES[type]}
-              onClick={() => { setPromotion(null); onMove(`${pendingPromotion}${type}`); }}
-              className="h-[13cqw] w-[13cqw] rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] text-[9cqw] leading-none text-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
-              <span aria-hidden="true">{GLYPHS[type]}</span>
+              onClick={() => promote(pendingPromotion, type)}
+              className="flex h-[13cqw] w-[13cqw] items-center justify-center rounded-lg border border-[#1f3c5c]/60 bg-[#f9f4e8] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
+              <PieceIcon type={type} colour={toMove} className="h-[78%] w-[78%]" />
             </button>
           ))}
         </div>

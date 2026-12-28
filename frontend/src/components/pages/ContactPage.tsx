@@ -4,9 +4,9 @@ import { CONTACT_LEAD, CONTACT_LINKS } from '../../content/contact';
 const LINK =
   'inline-block min-h-11 py-2.5 break-words rounded-lg text-[#1f3c5c] underline underline-offset-4 transition-colors hover:bg-[#1f3c5c]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]';
 
-/** Lets a long URL wrap at its slashes instead of mid-word. */
+/** Without the scheme, and free to wrap at its slashes instead of mid-word. */
 function WrapUrl({ url }: { url: string }) {
-  const parts = url.split('/');
+  const parts = url.replace('https://', '').split('/');
   return (
     <>
       {parts.map((part, i) => (

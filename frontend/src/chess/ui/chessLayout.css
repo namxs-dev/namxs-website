@@ -1,0 +1,107 @@
+/*
+ * The Chess tab's layout. --board is the board's width. --above is the height on screen that the
+ * board cannot use (hero, sheet edges, heading, dock and what sits under the board): when the
+ * page around the tab changes height, retune the --above values here.
+ * Media query rems are 16px; rems in values follow the root font size (18px above 1024px wide).
+ */
+.chess-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  column-gap: 1.25rem;
+  min-width: 0;
+  --tall-status: 0rem;
+}
+
+/* An engine problem puts more text and a button under the board */
+.chess-layout[data-compact] {
+  --tall-status: 6rem;
+}
+
+.chess-layout > * {
+  min-width: 0;
+}
+
+.chess-status {
+  margin-top: 0.5rem;
+}
+
+.chess-side {
+  margin-top: 1.25rem;
+}
+
+/* Tablets: stacked, the board capped so that the status line stays in view */
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+  .chess-layout {
+    --above: 28rem;
+    --board: max(18rem, min(28rem, 100dvh - var(--above) - var(--tall-status)));
+  }
+
+  .chess-board,
+  .chess-status {
+    width: 100%;
+    max-width: var(--board);
+    margin-inline: auto;
+  }
+}
+
+/* Desktop: the board is the left column and never narrower than 18rem; the sheet scrolls */
+@media (min-width: 64rem) {
+  .chess-layout {
+    --above: 24.75rem;
+    --board: max(18rem, min(32rem, 100dvh - var(--above) - var(--tall-status)));
+  }
+}
+
+@media (min-width: 80rem) {
+  .chess-layout {
+    --above: 24.1rem;
+  }
+}
+
+@media (min-width: 64rem), (min-width: 35rem) and (max-height: 499px) {
+  .chess-layout {
+    grid-template-columns: var(--board) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .chess-board {
+    grid-area: 1 / 1;
+  }
+
+  .chess-status {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+
+  .chess-side {
+    grid-area: 1 / 2 / span 2;
+    margin-top: 0;
+  }
+}
+
+/* Phone landscape: the whole board stays in view, everything else scrolls beside it */
+@media (min-width: 35rem) and (max-width: 63.999rem) and (max-height: 499px) {
+  .chess-layout {
+    --above: 9.75rem;
+    --board: max(9rem, 100dvh - var(--above));
+  }
+
+  .chess-board {
+    grid-area: 1 / 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+
+  .chess-status {
+    grid-area: 1 / 2;
+    max-width: none; /* Undoes the tablet cap */
+    margin: 0;
+  }
+
+  .chess-side {
+    grid-area: 2 / 2;
+    margin-top: 0.75rem;
+  }
+}
