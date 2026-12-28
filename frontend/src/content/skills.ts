@@ -34,17 +34,22 @@ export const SKILLS: SkillGroup[] = [
   {
     group: 'Infrastructure',
     items: [
-      { name: 'Linux', use: 'systems support internship' },
+      { name: 'Linux', use: 'homelab, systems support internship' },
+      { name: 'Docker', use: 'homelab services' },
+      { name: 'Nginx', use: 'homelab reverse proxy' },
       { name: 'Virtualisation', use: 'systems support internship' },
       { name: 'RAID storage', use: 'systems support internship' },
-      { name: 'Git', use: "this site's repo" },
-      { name: 'GitHub Actions CI', use: "this site's repo" },
+      { name: 'GitHub Actions CI', use: 'chess-nn-eval, distributed-kv-store, this site' },
     ],
-    also: ['Docker', 'TCP/IP'],
+    also: ['TCP/IP'],
   },
   {
     group: 'Tooling',
-    items: [],
-    also: ['CMake', 'GoogleTest', 'Emscripten / WebAssembly', 'Vite', 'React'],
+    items: [
+      { name: 'CMake, GoogleTest', use: 'chess-nn-eval, distributed-kv-store' },
+      { name: 'Emscripten', use: 'the chess engine in your browser' },
+      { name: 'React, Vite', use: 'this site' },
+    ],
+    also: ['Git'],
   },
 ];
