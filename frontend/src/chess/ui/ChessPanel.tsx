@@ -38,6 +38,13 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
     onBenchShown?.();
   }, [benchRequested, onBenchShown]);
 
+  // Retry and Restart go once they have worked: the status line, just before them, takes the focus
+  const statusLine = useRef<HTMLParagraphElement>(null);
+  const recover = (action: () => void) => {
+    statusLine.current?.focus();
+    action();
+  };
+
   const position = game.position;
   const result = position ? resultText(position) : null;
   const ready = engine.status === 'ready';
@@ -90,15 +97,15 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
       </div>
       <div className="chess-status grid content-start gap-2">
         <div className="grid gap-1 text-[#1f3c5c]">
-          <p className="m-0 text-lg font-bold leading-tight">{status}</p>
+          <p ref={statusLine} tabIndex={-1} className="m-0 text-lg font-bold leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]">{status}</p>
           {problem?.detail && <p className="m-0 break-words text-xs leading-snug text-[#4b5563]">{problem.detail}</p>}
           {(canRestart || stalled) && (
             <div className="mt-1 flex flex-wrap gap-2">
               {canRestart && (
-                <button type="button" onClick={chess.restart} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">{canRetryLoad ? 'Retry' : 'Restart engine'}</button>
+                <button type="button" onClick={() => recover(chess.restart)} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">{canRetryLoad ? 'Retry' : 'Restart engine'}</button>
               )}
               {stalled && (
-                <button type="button" onClick={chess.retryEngineMove} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Retry engine move</button>
+                <button type="button" onClick={() => recover(chess.retryEngineMove)} disabled={benching} className="min-h-11 rounded-full border border-[#1f3c5c] px-4 py-1.5 text-sm text-[#1f3c5c] hover:bg-[#1f3c5c]/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] sm:min-h-0">Retry engine move</button>
               )}
             </div>
           )}
