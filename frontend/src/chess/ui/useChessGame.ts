@@ -253,7 +253,8 @@ export function useChessGame() {
         report(error, token);
         if (token !== generation.current) return;
         if (!gameRef.current.position) {
-          if (!resumed) return;
+          // If the engine itself stopped, the saved game stays for "Restart engine"
+          if (!resumed || engineProblem(client.getState())) return;
           saveGame(null); // It cannot be restored, so start afresh
           void newGame(me);
           return;
