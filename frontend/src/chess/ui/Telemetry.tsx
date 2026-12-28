@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { WhiteScore } from '../protocol';
 import { CopyButton } from './CopyButton';
 import { fullmoveNumber, sideToMove } from './fen';
@@ -156,6 +156,11 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
   const first = fullmoveNumber(startFen);
   const cells = blackFirst ? [null, ...history] : history;
   const rows = Array.from({ length: Math.ceil(cells.length / 2) }, (_, i) => cells.slice(i * 2, i * 2 + 2));
+  // Only the list scrolls: scrollIntoView would move the page and the sheet as well
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [history.length]);
   return (
     // From lg the list has no height of its own (h-0 + grow): it fills the space the board
     // leaves beside it and scrolls, instead of making the column taller than the board.
@@ -175,7 +180,7 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
       {history.length === 0 ? (
         <p className="m-0 min-h-16 text-sm text-[#4b5563] lg:min-h-10">No moves yet.</p>
       ) : (
-        <ol className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar lg:h-0 lg:min-h-10 lg:grow">
+        <ol ref={list} className="m-0 h-24 list-none overflow-y-auto p-0 font-mono tabular-nums text-sm custom-scrollbar lg:h-0 lg:min-h-10 lg:grow">
           {rows.map(([white, black], i) => (
             <li key={i} className="grid grid-cols-[2.5rem_5rem_5rem] gap-2 text-[#1f3c5c]">
               <span className="text-[#4b5563]">{first + i}.</span>
