@@ -1,41 +1,50 @@
-# namxs.com
+# namxs-website frontend
 
-Single-page portfolio for namxs. A cream "paper" canvas with a rounded content sheet and a floating bottom dock for navigating between Home, Projects, Chess, Skills, About and Contact.
+The site itself: a static single-page app. See the [repository README](../README.md) for what it shows.
 
 ## Stack
 
-- React 19 and TypeScript (strict)
-- Vite 8
-- Tailwind CSS v4 (via `@tailwindcss/vite`)
-- lucide-react (icons)
-- Space Mono, self-hosted (`src/assets/fonts`)
+- React 19 with the React Compiler, TypeScript (strict)
+- Vite 8, Tailwind CSS v4, Vitest
+- lucide-react (icons); Space Mono, self-hosted (`src/assets/fonts`)
+- A C++ chess engine compiled to WebAssembly, running in a Web Worker
 
-## Requirements
+## Commands
 
 Node.js 22.12 or newer.
-
-## Scripts
 
 ```sh
 npm ci          # install from the lockfile
 npm run dev     # start the dev server
-npm run build   # type-check (tsc -b) and build to dist/
 npm run lint    # run ESLint
-npm run preview # serve the production build locally
+npm test        # run the unit tests
+npm run build   # type-check and build to dist/
+npm run preview # serve the production build locally (without the headers in vercel.json)
 ```
 
 ## Layout
 
 ```
-public/               static assets (favicon)
+vercel.json           security headers and caching
+public/               icons, link-preview image, robots.txt
 src/
-  App.tsx             layout, hero/dock/sheet positioning, tab state
-  tabs.ts             tab ids and the TabId type
-  index.css           theme tokens and base typography
-  components/
-    BrandHero.tsx     logo, wordmark and tagline (the wordmark returns Home)
-    Navigation.tsx    floating bottom dock
-    ContentArea.tsx   content for each tab
-    SnoutMark.tsx     logo mark (inline SVG)
-    bento/            BentoGrid and BentoCard
+  App.tsx             hero, sheet and dock positions; which tab is open
+  tabs.ts             tab ids, labels, links and page titles
+  index.css           fonts, base typography and the two animations
+  content/            all copy, as typed data
+  components/         hero, dock, cards, tab pages and project diagrams
+  chess/
+    protocol.ts       messages between the page and the worker, validated on both sides
+    engine.worker.ts  owns the engine; the only code that calls WebAssembly
+    engineClient.ts   starts, restarts and cancels the worker
+    book.ts, bench.ts opening book and the in-browser benchmark
+    engine/           generated engine build, see its README
+    ui/               board, controls, telemetry and game state
 ```
+
+## Notes
+
+- **Tabs are URL hashes** (`#projects`), so links, refresh and back work without host configuration. `#chess/bench` opens the Chess tab at its benchmark.
+- **The engine blocks its worker while it searches.** Cancelling means replacing the worker and replaying the game in the new one; `engineClient.ts` hides this.
+- **Content-Security-Policy:** only same-origin files are allowed. Anything loaded from another host has to be added in `vercel.json`, and only shows as blocked where those headers are served.
+- **Link previews** use the production domain that Vercel provides at build time.
