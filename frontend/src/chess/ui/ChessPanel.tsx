@@ -104,18 +104,15 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
           )}
         </div>
         {!problem && chess.message && <p className="m-0 text-sm text-[#9a3b28]">{chess.message}</p>}
+        <p className="m-0 text-xs leading-snug text-[#4b5563]">You are playing chess-nn-eval, my C++ engine, compiled to WebAssembly.</p>
         {/* The only live region. A new key per announcement, so a repeat is read again */}
         <p aria-live="polite" className="sr-only">
           <span key={problem ? `problem-${problem.headline}` : chess.announcement.count}>{problem?.headline ?? chess.announcement.text}</span>
         </p>
       </div>
-      {/* Stretches to the board's height from lg; the move list takes whatever is left */}
+      {/* Beside the board from lg, where it stretches to the board's height and the move list
+          takes whatever is left; below it on narrower screens, controls first */}
       <div className="chess-side flex flex-col gap-3">
-        {/* From lg there is no room beside the board: screen readers keep it, the card's tooltip shows it */}
-        <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
-        <Telemetry line={line} lines={lines} book={book} thinking={engineTurn} note="C++ → WASM · classical eval" />
-        <MoveList startFen={game.startFen} history={game.history} opening={chess.opening}
-          fen={position?.fen ?? null} pgn={pgn} onCopied={chess.announce} />
         <Controls
           disabled={controlsDisabled}
           initialColour={player}
@@ -129,6 +126,11 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
         >
           <Benchmark state={bench.state} blocked={benchBlocked} onRun={bench.run} onCancel={bench.cancel} headingRef={benchHeading} />
         </Controls>
+        <Telemetry line={line} lines={lines} book={book} thinking={engineTurn} note="C++ → WASM · classical eval" />
+        <MoveList startFen={game.startFen} history={game.history} opening={chess.opening}
+          fen={position?.fen ?? null} pgn={pgn} onCopied={chess.announce} />
+        {/* Last below lg. From lg there is no room for it: only screen readers get it */}
+        <p className="m-0 text-sm leading-relaxed text-[#1f3c5c] lg:sr-only">{INTRO}</p>
       </div>
     </div>
   );

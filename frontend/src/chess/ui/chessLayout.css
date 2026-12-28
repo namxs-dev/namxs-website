@@ -48,14 +48,14 @@
 /* Desktop: the board is the left column and never narrower than 18rem; the sheet scrolls */
 @media (min-width: 64rem) {
   .chess-layout {
-    --above: 24.5rem;
+    --above: 26rem;
     --board: max(18rem, min(32rem, 100dvh - var(--above) - var(--tall-status)));
   }
 }
 
 @media (min-width: 80rem) {
   .chess-layout {
-    --above: 26.5rem;
+    --above: 28rem;
   }
 }
 
