@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { MAX_FEN_LENGTH } from './fen';
 import type { Colour } from './fen';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
@@ -76,7 +77,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
       <form onSubmit={submitFen} className={`grid gap-1 ${SECTION}`}>
         <label htmlFor="start-fen" className={LABEL}>Start from FEN</label>
         <div className="flex min-w-0 gap-2">
-          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false}
+          <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false} maxLength={MAX_FEN_LENGTH}
             className={`${FIELD} min-w-0 flex-1 font-mono text-xs`} />
           <button type="submit" disabled={disabled} className={BUTTON}>Load</button>
         </div>

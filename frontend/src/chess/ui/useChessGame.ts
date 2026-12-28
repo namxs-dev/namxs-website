@@ -14,6 +14,8 @@ import { useBenchmark } from './useBenchmark';
 
 export const SEARCH_TIME_MS = 3000;
 export const DEFAULT_DEPTH = 5;
+// Never echoes the rejected text, which can be long
+const INVALID_FEN = 'That is not a valid FEN.';
 
 export interface PlayedMove {
   uci: string;
@@ -107,7 +109,8 @@ export function useChessGame() {
     if (token !== generation.current) return;
     if (error instanceof ChessError && error.code === 'cancelled') return;
     if (engineProblem(client.getState())) return; // The status line already says it
-    const text = error instanceof Error ? error.message : String(error);
+    let text = error instanceof Error ? error.message : String(error);
+    if (error instanceof ChessError && error.code === 'invalid-fen') text = INVALID_FEN;
     setMessage(text);
     announce(text);
   };
@@ -254,9 +257,8 @@ export function useChessGame() {
   const loadFen = (fen: string) => {
     const text = fen.trim();
     if (!looksLikeFen(text)) {
-      const error = `"${text}" is not a valid FEN.`;
-      setMessage(error);
-      announce(error);
+      setMessage(INVALID_FEN);
+      announce(INVALID_FEN);
       return;
     }
     void begin(() => client.setPosition(text), player, false);
