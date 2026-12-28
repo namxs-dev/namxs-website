@@ -24,7 +24,9 @@ export type ChessStatus = 0 | 1 | 2 | 3 | 4;
  * `scoreCp` and `mate` are from the point of view of the side to move in the searched
  * position, not White's. `mate` is in moves: > 0 the side to move mates, < 0 it is
  * mated, 0 no mate (only then is `scoreCp` meaningful).
- * Read `bestMove` with UTF8ToString before returning.
+ * `pv` is the principal variation: space-separated UCI moves, legal in sequence from the
+ * searched position, starting with `bestMove` and at most min(depth, 32) moves long.
+ * Read `bestMove` and `pv` with UTF8ToString before returning; both are freed afterwards.
  *
  * Must not throw: wrap the whole body in try/catch. An escaping exception skips the
  * engine's cleanup and leaves the handle BUSY (-6) for good; the only recovery is to
@@ -38,10 +40,11 @@ export type ChessSearchCallback = (
   nodes: number,
   elapsedMs: number,
   bestMove: Pointer,
+  pv: Pointer,
 ) => void;
 
-/** The `addFunction` signature matching ChessSearchCallback. */
-export type ChessSearchCallbackSignature = "viiiiddi";
+/** The `addFunction` signature matching ChessSearchCallback (API version 2). */
+export type ChessSearchCallbackSignature = "viiiiddii";
 
 export type CCallArgType = "number" | "string";
 
@@ -49,6 +52,7 @@ export interface ChessEngineModule {
   _malloc(size: number): Pointer;
   _free(pointer: Pointer): void;
 
+  /** 2 for these declarations (the search callback takes `pv`). */
   _chess_api_version(): number;
   /** `ttMb` is clamped to 1..256. */
   _chess_create(ttMb: number): Pointer;

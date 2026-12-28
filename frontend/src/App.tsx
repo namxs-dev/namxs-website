@@ -1,6 +1,6 @@
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
-import type { TabId } from './tabs'
+import { BENCH_HASH, type TabId } from './tabs'
 import ContentArea from './components/ContentArea'
 import LoadingScreen, { LOAD_MS } from './components/LoadingScreen'
 
@@ -8,7 +8,11 @@ import { useState, useLayoutEffect, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  // The one deep link, BENCH_HASH (the Projects tab's benchmark link, or a page loaded with it):
+  // it opens the Chess tab and asks it to show its benchmark until it has
+  const linkedToBench = () => location.hash === BENCH_HASH;
+  const [activeTab, setActiveTab] = useState<TabId>(() => (linkedToBench() ? 'chess' : 'home'));
+  const [benchRequested, setBenchRequested] = useState(linkedToBench);
   const [isLoading, setIsLoading] = useState(true);
   const [springing, setSpringing] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -17,10 +21,25 @@ function App() {
   const selectTab = (id: TabId) => {
     setSpringing(true);
     setActiveTab(id);
+    if (id !== 'chess') setBenchRequested(false);
     window.clearTimeout(springTimer.current);
     springTimer.current = window.setTimeout(() => setSpringing(false), 700);
   };
   useEffect(() => () => window.clearTimeout(springTimer.current), []);
+
+  useEffect(() => {
+    // Cleared at once, so following the link again is a new hash change
+    const clearHash = () => history.replaceState(history.state, '', location.pathname + location.search);
+    if (linkedToBench()) clearHash(); // Page load: the state above already holds it
+    const follow = () => {
+      if (!linkedToBench()) return;
+      clearHash();
+      setActiveTab('chess');
+      setBenchRequested(true);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
 
   // Refs to measure real rendered heights before the first paint
   const brandHeroRef = useRef<HTMLDivElement>(null);
@@ -129,7 +148,7 @@ function App() {
                 exit={{ opacity: 0 }}
                 transition={fade}
               >
-                <ContentArea activeTab={activeTab} />
+                <ContentArea activeTab={activeTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
               </motion.div>
             </AnimatePresence>
           </motion.div>

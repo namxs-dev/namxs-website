@@ -1,4 +1,5 @@
 import type { Metric, Span } from '../components/bento/BentoCard';
+import { BENCH_HASH } from '../tabs';
 
 export type DiagramId = 'engine' | 'kv' | 'db' | 'homelab';
 
@@ -47,6 +48,7 @@ export const PROJECTS: Project[] = [
         label: 'In-browser search',
         value: `about 1M${NB}nodes/sec`,
         note: 'WebAssembly, one thread, start position to depth 12, Ryzen 9 8945HS laptop.',
+        link: { href: BENCH_HASH, label: 'Run a similar benchmark in your browser' },
       },
     ],
     specs: [

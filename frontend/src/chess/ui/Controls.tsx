@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import type { Colour } from './fen';
 
 const LABEL = 'text-xs uppercase tracking-[0.12em] text-[#4b5563]';
@@ -17,9 +17,16 @@ interface ControlsProps {
   onNewGame: (colour: Colour) => void;
   onFlip: () => void;
   onLoadFen: (fen: string) => void;
+  children?: ReactNode; // A further section at the end of "More options"
 }
 
-export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen }: ControlsProps) {
+// Separates each section of "More options" from the one above
+// Margins, not gap: a <details> lays its content out in its own block box
+const SECTION = 'mt-4 border-t border-[#1f3c5c]/15 pt-3';
+
+const DEPTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen, children }: ControlsProps) {
   const [colour, setColour] = useState<Colour>('w');
   const [fen, setFen] = useState('');
 
@@ -43,18 +50,18 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
           <span className={LABEL}>Depth</span>
           <select value={depth} disabled={disabled} onChange={(e) => onDepth(Number(e.target.value))}
             className={`${SELECT} font-mono tabular-nums`}>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => <option key={d} value={d}>{d}</option>)}
+            {DEPTHS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </label>
         <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
         <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
       </div>
 
-      <details className="group grid gap-3">
+      <details className="group">
       <summary className="cursor-pointer list-none text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
         More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
       </summary>
-      <fieldset className="m-0 grid gap-1 border-0 p-0">
+      <fieldset className="m-0 mt-3 grid gap-1 border-0 p-0">
         <legend className={`${LABEL} mb-1 p-0`}>Engine</legend>
         <label className="flex items-center gap-2 py-0.5">
           <input type="radio" name="backend" checked readOnly className={RADIO} /> In browser (WebAssembly)
@@ -66,7 +73,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
         </label>
       </fieldset>
 
-      <form onSubmit={submitFen} className="grid gap-1">
+      <form onSubmit={submitFen} className={`grid gap-1 ${SECTION}`}>
         <label htmlFor="start-fen" className={LABEL}>Start from FEN</label>
         <div className="flex min-w-0 gap-2">
           <input id="start-fen" value={fen} onChange={(e) => setFen(e.target.value)} disabled={disabled} spellCheck={false}
@@ -74,6 +81,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
           <button type="submit" disabled={disabled} className={BUTTON}>Load</button>
         </div>
       </form>
+      {children && <div className={SECTION}>{children}</div>}
       </details>
     </section>
   );

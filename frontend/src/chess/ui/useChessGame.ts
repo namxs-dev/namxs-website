@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ChessError } from '../backend';
 import type { BackendState } from '../backend';
+import { bookMove, openingName } from '../book';
 import { EngineClient } from '../engineClient';
 import { START_FEN } from '../protocol';
 import type { Position, SearchLine } from '../protocol';
 import { COLOUR_NAMES, looksLikeFen, sideToMove, toSan } from './fen';
 import type { Colour } from './fen';
+import { paceDelay } from './pace';
+import { pvToSan } from './pv';
+import { appendLine } from './searchLog';
+import { useBenchmark } from './useBenchmark';
 
 export const SEARCH_TIME_MS = 3000;
 export const DEFAULT_DEPTH = 5;
@@ -22,8 +27,16 @@ interface Game {
   history: PlayedMove[];
 }
 
-/** A search line, with its best move also in SAN for the position the search ran on. */
-export type TelemetryLine = SearchLine & { bestMoveSan: string };
+/**
+ * A search line, with its best move and the start of its principal variation also in SAN,
+ * for the position the search ran on (`rootFen`).
+ */
+export type TelemetryLine = SearchLine & { bestMoveSan: string; pvSan: string[]; rootFen: string };
+
+/** The engine's last move came from the opening book; `name` is the opening it reached, if known. */
+export interface BookPlay {
+  name: string | null;
+}
 
 /** Why the engine is not playing: a short headline, and any raw error text as detail. */
 export interface EngineProblem {
@@ -69,12 +82,16 @@ export function useChessGame() {
   const [orientation, setOrientation] = useState<Colour>('w'); // Colour at the bottom
   const [depth, setDepth] = useState(DEFAULT_DEPTH);
   const [line, setLine] = useState<TelemetryLine | null>(null);
+  const [lines, setLines] = useState<TelemetryLine[]>([]); // Every depth of the current search
+  const [book, setBook] = useState<BookPlay | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
   const [busy, setBusy] = useState(false);
   const gameRef = useRef(game); // Read by async steps, which outlive their render
   const generation = useRef(0); // Bumped by every new game, so work for an older one is dropped
   const busyToken = useRef<number | null>(null);
+  const [engineTurnToken, setEngineTurnToken] = useState<number | null>(null); // Game whose engine turn is running
+  const pacing = useRef<{ timer: number; resolve: () => void } | null>(null);
 
   const setGame = (next: Game) => {
     gameRef.current = next;
@@ -82,6 +99,9 @@ export function useChessGame() {
   };
   // The count makes a repeated identical text a new announcement
   const announce = (text: string) => setAnnouncement((a) => ({ text, count: a.count + 1 }));
+  // The benchmark runs on its own engine; the game waits, so the two do not share the CPU
+  const bench = useBenchmark(announce);
+  const benching = bench.state.phase === 'running';
 
   const report = (error: unknown, token: number) => {
     if (token !== generation.current) return;
@@ -108,6 +128,33 @@ export function useChessGame() {
     }
   };
 
+  const endEngineTurn = (token: number) => setEngineTurnToken((t) => (t === token ? null : t));
+
+  /** Waits `ms`, or less if stopPacing cuts it short. */
+  const pace = (ms: number) =>
+    new Promise<void>((resolve) => {
+      if (ms <= 0) return resolve();
+      const timer = window.setTimeout(() => {
+        if (pacing.current?.timer === timer) pacing.current = null;
+        resolve();
+      }, ms);
+      pacing.current = { timer, resolve };
+    });
+
+  const stopPacing = () => {
+    const pending = pacing.current;
+    pacing.current = null;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pending.resolve();
+  };
+
+  /** On unmount: any move still in flight is dropped, and no timer outlives the panel. */
+  const dropAll = () => {
+    generation.current++;
+    stopPacing();
+  };
+
   const record = (before: Position, uci: string, after: Position) => {
     const current = gameRef.current;
     const san = toSan(before, uci, after);
@@ -116,27 +163,68 @@ export function useChessGame() {
     announce(`${COLOUR_NAMES[sideToMove(before.fen)]} plays ${san}.${result ? ` ${result}` : ''}`);
   };
 
+  /** A book move for the current game, only from the start position and only if legal. */
+  const fromBook = (before: Position) => {
+    const { startFen, history } = gameRef.current;
+    if (startFen !== START_FEN) return null;
+    const hit = bookMove(history.map((m) => m.uci));
+    return hit && before.legalMoves.includes(hit.move) ? hit : null;
+  };
+
   const engineMove = async (token: number, me: Colour) => {
     const before = gameRef.current.position;
     if (!before || before.status !== 'ongoing' || sideToMove(before.fen) === me) return;
-    const result = await client.search({
-      depth,
-      timeMs: SEARCH_TIME_MS,
-      onProgress: (next) => {
-        if (token === generation.current) setLine({ ...next, bestMoveSan: toSan(before, next.bestMove) });
-      },
-    });
-    if (token !== generation.current) return;
-    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove) });
-    const after = await client.applyMove(result.bestMove);
-    if (token !== generation.current) return;
-    record(before, result.bestMove, after);
-    // Played now, so the SAN can carry its check or mate suffix
-    setLine({ ...result, bestMoveSan: toSan(before, result.bestMove, after) });
+    const started = performance.now();
+    setEngineTurnToken(token);
+    try {
+      const hit = fromBook(before);
+      let result: SearchLine | null = null;
+      let move: string;
+      if (hit) {
+        move = hit.move;
+        setLine(null); // No search ran, so no search numbers to show
+        setLines([]);
+        setBook({ name: hit.name });
+      } else {
+        setBook(null);
+        setLines([]);
+        // Shown as the latest line and logged under its depth
+        const show = (next: SearchLine, san: string) => {
+          const shown = { ...next, bestMoveSan: san, pvSan: pvToSan(before.fen, next.pv), rootFen: before.fen };
+          setLine(shown);
+          setLines((ls) => appendLine(ls, shown));
+        };
+        result = await client.search({
+          depth,
+          timeMs: SEARCH_TIME_MS,
+          onProgress: (next) => {
+            if (token === generation.current) show(next, toSan(before, next.bestMove));
+          },
+        });
+        if (token !== generation.current) return;
+        show(result, toSan(before, result.bestMove));
+        move = result.bestMove;
+      }
+      // Presentation only: the telemetry above keeps the real search time
+      await pace(paceDelay(performance.now() - started));
+      if (token !== generation.current) return;
+      const after = await client.applyMove(move);
+      if (token !== generation.current) return;
+      record(before, move, after);
+      // Played now, so the SAN can carry its check or mate suffix
+      if (result) {
+        const played = { ...result, bestMoveSan: toSan(before, move, after), pvSan: pvToSan(before.fen, result.pv), rootFen: before.fen };
+        setLine(played);
+        setLines((ls) => appendLine(ls, played));
+      }
+    } finally {
+      endEngineTurn(token);
+    }
   };
 
   const begin = (load: () => Promise<Position>, me: Colour, orient: boolean) => {
     const token = ++generation.current;
+    stopPacing(); // The older game's move is dropped once its wait ends
     setMessage(null);
     return run(token, async () => {
       let side = me;
@@ -146,6 +234,8 @@ export function useChessGame() {
         setGame({ token, startFen: position.fen, position, history: [] });
         setPlayer(me);
         setLine(null);
+        setLines([]);
+        setBook(null);
         if (orient) setOrientation(me);
         announce(`New game. You play ${COLOUR_NAMES[me]}.`);
       } catch (error) {
@@ -174,28 +264,34 @@ export function useChessGame() {
 
   const play = (uci: string) => {
     const { token, position: before } = gameRef.current;
-    if (!before || busyToken.current !== null || token !== generation.current) return;
+    if (!before || benching || busyToken.current !== null || token !== generation.current) return;
     if (client.getState().status !== 'ready' || sideToMove(before.fen) !== player) return;
+    setEngineTurnToken(token); // Reads as the engine's turn from the moment the move is submitted
     void run(token, async () => {
-      setMessage(null);
-      const after = await client.applyMove(uci);
-      if (token !== generation.current) return;
-      record(before, uci, after);
-      await engineMove(token, player);
+      try {
+        setMessage(null);
+        setBook(null); // The engine's reply may not come from the book
+        const after = await client.applyMove(uci);
+        if (token !== generation.current) return;
+        record(before, uci, after);
+        await engineMove(token, player);
+      } finally {
+        endEngineTurn(token);
+      }
     });
   };
 
   /** After a failed or timed-out search on the engine's turn. */
   const retryEngineMove = () => {
     const { token } = gameRef.current;
-    if (busyToken.current !== null || token !== generation.current) return;
+    if (benching || busyToken.current !== null || token !== generation.current) return;
     setMessage(null);
     void run(token, () => engineMove(token, player));
   };
 
   /** Restarts the engine with the same game, or a new game if that fails. */
   const restart = () => {
-    if (busyToken.current !== null) return;
+    if (benching || busyToken.current !== null) return;
     const { token, startFen, history } = gameRef.current;
     setMessage(null);
     void run(token, async () => {
@@ -223,6 +319,12 @@ export function useChessGame() {
   const problem: EngineProblem | null =
     engineProblem(engine) ?? (stalled ? { headline: 'The engine has not moved.', detail: message ?? undefined } : null);
 
+  // From the engine's search until its move is shown, including the pacing wait
+  const engineTurn = engineTurnToken !== null && engineTurnToken === game.token;
+
+  // From the start position only; keeps the last known name once the game leaves the book
+  const opening = game.startFen === START_FEN ? openingName(game.history.map((m) => m.uci)) : null;
+
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
@@ -231,13 +333,17 @@ export function useChessGame() {
       () => begin(() => client.newGame(), 'w', true),
       (error: unknown) => report(error, token),
     );
-    return () => client.dispose();
+    return () => {
+      dropAll();
+      client.dispose();
+    };
     // Start once per mount; begin and report only use the stable client
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
   return {
-    engine, game, player, orientation, depth, setDepth, line, message, announcement, busy, problem, stalled,
-    newGame, loadFen, play, retryEngineMove, restart, flip,
+    engine, game, player, orientation, depth, setDepth, line, lines, book, opening, message, announcement, busy, problem, stalled,
+    engineTurn, bench, benching,
+    newGame, loadFen, play, retryEngineMove, restart, flip, announce,
   };
 }

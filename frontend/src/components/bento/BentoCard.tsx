@@ -5,6 +5,8 @@ export interface Metric {
   value: string;
   /** Measurement conditions, e.g. hardware or dataset. */
   note?: string;
+  /** In-page link after the note, e.g. to a similar measurement on the reader's device. */
+  link?: { href: string; label: string };
 }
 
 /** Width on sm and up (12-col grid); always full width on mobile. */
@@ -59,7 +61,17 @@ export default function BentoCard({ title, index, meta, status, lead, span = 'fu
             <div key={m.label} className="flex min-w-0 flex-col gap-1">
               <dt className={LABEL}>{m.label}</dt>
               <dd className="m-0 text-sm font-bold text-[#1f3c5c]">{m.value}</dd>
-              {m.note && <dd className="m-0 text-xs leading-5 text-[#4b5563]">{m.note}</dd>}
+              {(m.note || m.link) && (
+                <dd className="m-0 text-xs leading-5 text-[#4b5563]">
+                  {m.note}
+                  {m.link && (
+                    <>
+                      {m.note && ' '}
+                      <a href={m.link.href} className="font-sans text-[#1f3c5c] underline underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c]">{m.link.label}</a>
+                    </>
+                  )}
+                </dd>
+              )}
             </div>
           ))}
         </dl>

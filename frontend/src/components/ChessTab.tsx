@@ -22,8 +22,13 @@ class Boundary extends Component<BoundaryProps, { failed: boolean }> {
   }
 }
 
+interface ChessTabProps {
+  benchRequested: boolean; // Kept until the panel has loaded and shown it
+  onBenchShown: () => void;
+}
+
 /** The Chess tab content, loaded on first open. */
-export default function ChessTab() {
+export default function ChessTab({ benchRequested, onBenchShown }: ChessTabProps) {
   const [attempt, setAttempt] = useState(() => ({ count: 0, Panel: loadPanel() }));
   const { Panel } = attempt;
 
@@ -53,7 +58,7 @@ export default function ChessTab() {
   return (
     <Boundary key={attempt.count} fallback={failed}>
       <Suspense fallback={<p role="status" className="sm:col-span-12 text-sm text-[#1f3c5c]">Loading chess…</p>}>
-        <Panel />
+        <Panel benchRequested={benchRequested} onBenchShown={onBenchShown} />
       </Suspense>
     </Boundary>
   );
