@@ -1,5 +1,6 @@
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import SnoutMark from './SnoutMark';
+import { tabHash } from '../tabs';
 
 export const TAGLINE = 'Systems software engineer: C++, distributed systems, self-hosted infrastructure';
 
@@ -9,10 +10,9 @@ export const TAGLINE_CLASS =
 
 interface BrandHeroProps {
   isHome?: boolean;
-  onHome?: () => void;
 }
 
-export default function BrandHero({ isHome = true, onHome }: BrandHeroProps) {
+export default function BrandHero({ isHome = true }: BrandHeroProps) {
   const reduced = useReducedMotion();
   return (
     <div className="relative pointer-events-none rounded-[3rem] shrink-0">
@@ -39,19 +39,15 @@ export default function BrandHero({ isHome = true, onHome }: BrandHeroProps) {
 
         <div className="px-6 pb-2 pt-1 relative z-0">
           <h1 className={`wordmark select-none ${isHome ? '' : '[@media(max-height:499px)]:my-1.5 [@media(max-height:499px)]:text-[28px]'}`}>
-            <button
-              type="button"
-              aria-label={isHome ? 'namxs' : 'namxs, go to Home'}
-              aria-current={isHome ? 'page' : undefined}
-              onClick={isHome ? undefined : onHome}
-              className={`pointer-events-auto relative block rounded-lg after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1f3c5c] ${
-                isHome
-                  ? 'cursor-default'
-                  : 'cursor-pointer transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
-              }`}
-            >
-              namxs
-            </button>
+            {isHome ? 'namxs' : (
+              <a
+                href={tabHash('home')}
+                aria-label="namxs, go to Home"
+                className="pointer-events-auto relative block rounded-lg transition-transform duration-150 after:absolute after:-inset-x-2 after:-inset-y-1 after:content-[''] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1f3c5c]"
+              >
+                namxs
+              </a>
+            )}
           </h1>
         </div>
 

@@ -2,24 +2,23 @@ import { motion } from 'framer-motion';
 import { Home, FolderGit2, User, Mail, ChessPawn, Brain } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { TAB_IDS, type TabId } from '../tabs';
+import { TAB_IDS, TAB_LABELS, tabHash, type TabId } from '../tabs';
 
-const LABELS: Record<TabId, { label: string; icon: LucideIcon }> = {
-  home: { label: 'Home', icon: Home },
-  projects: { label: 'Projects', icon: FolderGit2 },
-  chess: { label: 'Chess', icon: ChessPawn },
-  skills: { label: 'Skills', icon: Brain },
-  about: { label: 'About', icon: User },
-  contact: { label: 'Contact', icon: Mail },
+const ICONS: Record<TabId, LucideIcon> = {
+  home: Home,
+  projects: FolderGit2,
+  chess: ChessPawn,
+  skills: Brain,
+  about: User,
+  contact: Mail,
 };
-const tabs = TAB_IDS.map(id => ({ id, ...LABELS[id] }));
+const tabs = TAB_IDS.map(id => ({ id, label: TAB_LABELS[id], icon: ICONS[id] }));
 
 interface NavigationProps {
   activeTab: TabId;
-  onTabSelect: (id: TabId) => void;
 }
 
-export default function Navigation({ activeTab, onTabSelect }: NavigationProps) {
+export default function Navigation({ activeTab }: NavigationProps) {
   // Tab whose label is expanded by mouse hover or keyboard focus (sm and up only)
   const [hoverTab, setHoverTab] = useState<TabId | null>(null);
   const [focusTab, setFocusTab] = useState<TabId | null>(null);
@@ -36,12 +35,11 @@ export default function Navigation({ activeTab, onTabSelect }: NavigationProps) 
         const isExpanded = isActive || hoverTab === tab.id || focusTab === tab.id;
 
         return (
-          <button
+          <a
             key={tab.id}
-            type="button"
+            href={tabHash(tab.id)}
             aria-label={tab.label}
             aria-current={isActive ? 'page' : undefined}
-            onClick={() => onTabSelect(tab.id)}
             onPointerEnter={(e) => e.pointerType === 'mouse' && setHoverTab(tab.id)}
             onPointerLeave={() => setHoverTab(null)}
             onFocus={(e) => e.currentTarget.matches(':focus-visible') && setFocusTab(tab.id)}
@@ -66,7 +64,7 @@ export default function Navigation({ activeTab, onTabSelect }: NavigationProps) 
                 {tab.label}
               </motion.div>
             </div>
-          </button>
+          </a>
         );
       })}
     </motion.nav>

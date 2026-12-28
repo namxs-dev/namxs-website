@@ -1,6 +1,6 @@
 import BrandHero from './components/BrandHero'
 import Navigation from './components/Navigation'
-import { BENCH_HASH, type TabId } from './tabs'
+import { BENCH_HASH, pageTitle, tabFromHash, tabHash, type TabId } from './tabs'
 import ContentArea from './components/ContentArea'
 import LoadingScreen, { LOAD_MS } from './components/LoadingScreen'
 
@@ -8,38 +8,39 @@ import { useState, useLayoutEffect, useRef, useEffect } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 function App() {
-  // The one deep link, BENCH_HASH (the Projects tab's benchmark link, or a page loaded with it):
-  // it opens the Chess tab and asks it to show its benchmark until it has
-  const linkedToBench = () => location.hash === BENCH_HASH;
-  const [activeTab, setActiveTab] = useState<TabId>(() => (linkedToBench() ? 'chess' : 'home'));
-  const [benchRequested, setBenchRequested] = useState(linkedToBench);
+  const [activeTab, setActiveTab] = useState<TabId>(() => tabFromHash(location.hash));
+  // From the benchmark link until the Chess tab has shown its benchmark
+  const [benchRequested, setBenchRequested] = useState(() => location.hash === BENCH_HASH);
   const [isLoading, setIsLoading] = useState(true);
   const [springing, setSpringing] = useState(false);
   const reducedMotion = useReducedMotion();
-  const springTimer = useRef<number>(0);
-  // Only tab changes spring; resize and font re-measures snap.
-  const selectTab = (id: TabId) => {
-    setSpringing(true);
-    setActiveTab(id);
-    if (id !== 'chess') setBenchRequested(false);
-    window.clearTimeout(springTimer.current);
-    springTimer.current = window.setTimeout(() => setSpringing(false), 700);
-  };
-  useEffect(() => () => window.clearTimeout(springTimer.current), []);
 
   useEffect(() => {
-    // Cleared at once, so following the link again is a new hash change
-    const clearHash = () => history.replaceState(history.state, '', location.pathname + location.search);
-    if (linkedToBench()) clearHash(); // Page load: the state above already holds it
-    const follow = () => {
-      if (!linkedToBench()) return;
-      clearHash();
-      setActiveTab('chess');
-      setBenchRequested(true);
+    let springTimer = 0;
+    // Reduced to the plain Chess link at once, so following it again is a new hash change
+    const settleBenchHash = () => {
+      if (location.hash === BENCH_HASH) history.replaceState(history.state, '', tabHash('chess'));
     };
+    const follow = () => {
+      setActiveTab(tabFromHash(location.hash));
+      setBenchRequested(location.hash === BENCH_HASH);
+      settleBenchHash();
+      // Only tab changes spring; resize and font re-measures snap.
+      setSpringing(true);
+      window.clearTimeout(springTimer);
+      springTimer = window.setTimeout(() => setSpringing(false), 700);
+    };
+    settleBenchHash(); // Page load: the state above already holds it
     window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    return () => {
+      window.removeEventListener('hashchange', follow);
+      window.clearTimeout(springTimer);
+    };
   }, []);
+
+  useEffect(() => {
+    document.title = pageTitle(activeTab);
+  }, [activeTab]);
 
   // Refs to measure real rendered heights before the first paint
   const brandHeroRef = useRef<HTMLDivElement>(null);
@@ -109,51 +110,53 @@ function App() {
         {isLoading && <LoadingScreen key="loader" heroY={heroHomeY} />}
       </AnimatePresence>
 
-      {/* ── Brand Hero ───────────────────────────────────────── */}
-      {/* Fixed + y-transform: springs between centred (home) and near-top (tab).
-          Never participates in flex flow, so nothing can displace it. */}
-      <motion.div
-        ref={brandHeroRef}
-        className="fixed top-0 left-0 right-0 z-10 flex justify-center pointer-events-none"
-        initial={false}
-        animate={{ 
-          y: isHome ? heroHomeY : heroTabY,
-          opacity: 1 
-        }}
-        transition={spring}
-      >
-        <BrandHero isHome={isHome} onHome={() => selectTab('home')} />
-      </motion.div>
+      <main>
+        {/* ── Brand Hero ───────────────────────────────────────── */}
+        {/* Fixed + y-transform: springs between centred (home) and near-top (tab).
+            Never participates in flex flow, so nothing can displace it. */}
+        <motion.div
+          ref={brandHeroRef}
+          className="fixed top-0 left-0 right-0 z-10 flex justify-center pointer-events-none"
+          initial={false}
+          animate={{ 
+            y: isHome ? heroHomeY : heroTabY,
+            opacity: 1 
+          }}
+          transition={spring}
+        >
+          <BrandHero isHome={isHome} />
+        </motion.div>
 
-      {/* ── Content Area ─────────────────────────────────────── */}
-      {/* One sheet, always the full available height. It fades only when entering or
-          leaving Home; between tabs only its inner content fades (opacity, 150 ms). */}
-      <AnimatePresence>
-        {!isHome && !isLoading && (
-          <motion.div
-            key="sheet"
-            className={`fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] ${short ? 'rounded-[1.75rem]' : 'rounded-[3rem]'}`}
-            style={{ top: contentTop, height: sheetMaxH, left: '50%', x: '-50%' }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={fade}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeTab}
-                className="flex min-h-0 flex-1 flex-col"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={fade}
-              >
-                <ContentArea activeTab={activeTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        {/* ── Content Area ─────────────────────────────────────── */}
+        {/* One sheet, always the full available height. It fades only when entering or
+            leaving Home; between tabs only its inner content fades (opacity, 150 ms). */}
+        <AnimatePresence>
+          {!isHome && !isLoading && (
+            <motion.div
+              key="sheet"
+              className={`fixed z-10 w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden pointer-events-auto bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] ${short ? 'rounded-[1.75rem]' : 'rounded-[3rem]'}`}
+              style={{ top: contentTop, height: sheetMaxH, left: '50%', x: '-50%' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={fade}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeTab}
+                  className="flex min-h-0 flex-1 flex-col"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={fade}
+                >
+                  <ContentArea activeTab={activeTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
 
       {/* ── Navigation ───────────────────────────────────────── */}
       {/* Fixed + y-transform: springs between just-below-hero (home) and near-bottom (tab).
@@ -168,7 +171,7 @@ function App() {
         }}
         transition={{ ...spring, opacity: { duration: 0.25 } }}
       >
-        <Navigation activeTab={activeTab} onTabSelect={selectTab} />
+        <Navigation activeTab={activeTab} />
       </motion.div>
 
     </div>
