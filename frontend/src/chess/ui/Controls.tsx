@@ -17,7 +17,7 @@ interface ControlsProps {
   onDepth: (depth: number) => void;
   onNewGame: (colour: Colour) => void;
   onFlip: () => void;
-  onLoadFen: (fen: string) => void;
+  onLoadFen: (fen: string, colour: Colour) => void;
   children?: ReactNode; // A further section at the end of "More options"
 }
 
@@ -33,7 +33,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
 
   const submitFen = (event: FormEvent) => {
     event.preventDefault();
-    if (fen.trim()) onLoadFen(fen);
+    if (fen.trim()) onLoadFen(fen, colour);
   };
 
   return (

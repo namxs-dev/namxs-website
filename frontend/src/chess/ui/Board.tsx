@@ -38,12 +38,12 @@ export default function Board({ position, orientation, lastMove, interactive, on
   const order = displayOrder(orientation);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focus, setFocus] = useState(0); // Index into `order`
-  // Remembered per position, so a new position clears them without an effect
-  const [selection, setSelection] = useState<{ fen: string; square: number } | null>(null);
-  const [promotion, setPromotion] = useState<{ fen: string; move: string } | null>(null);
+  // Remembered per position object, so a new one clears them without an effect, even with the same FEN
+  const [selection, setSelection] = useState<{ position: Position | null; square: number } | null>(null);
+  const [promotion, setPromotion] = useState<{ position: Position | null; move: string } | null>(null);
 
-  const selected = selection?.fen === fen ? selection.square : null;
-  const pendingPromotion = promotion?.fen === fen ? promotion.move : null;
+  const selected = selection && selection.position === position ? selection.square : null;
+  const pendingPromotion = promotion && promotion.position === position ? promotion.move : null;
   const moves = position?.legalMoves ?? [];
   const toMove = sideToMove(fen);
   const fromSelected = selected === null ? [] : moves.filter((m) => m.startsWith(squareName(selected)));
@@ -53,14 +53,23 @@ export default function Board({ position, orientation, lastMove, interactive, on
     : -1;
   const lastSquares = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)].map(squareIndex) : [];
 
+  const focusSquare = (name: string) => {
+    const index = order.indexOf(squareIndex(name));
+    setFocus(index);
+    buttons.current[index]?.focus();
+  };
+
   /** Escape returns focus to the pawn; focus or a click elsewhere just closes it. */
   const closePromotion = (refocus: boolean) => {
-    if (refocus && pendingPromotion) {
-      const index = order.indexOf(squareIndex(pendingPromotion.slice(0, 2)));
-      setFocus(index);
-      buttons.current[index]?.focus();
-    }
+    if (refocus && pendingPromotion) focusSquare(pendingPromotion.slice(0, 2));
     setPromotion(null);
+  };
+
+  /** The picker goes, so focus moves to the square the piece lands on. */
+  const promote = (move: string, type: PieceType) => {
+    focusSquare(move.slice(2, 4));
+    setPromotion(null);
+    onMove(`${move}${type}`);
   };
 
   const choose = (square: number) => {
@@ -69,13 +78,13 @@ export default function Board({ position, orientation, lastMove, interactive, on
     if (selected !== null && targets.has(square)) {
       const candidates = fromSelected.filter((m) => m.slice(2, 4) === squareName(square));
       const [first] = candidates;
-      if (candidates.length > 1 && first) setPromotion({ fen, move: first.slice(0, 4) });
+      if (candidates.length > 1 && first) setPromotion({ position, move: first.slice(0, 4) });
       else if (first) onMove(first);
       setSelection(null);
       return;
     }
     const canMove = moves.some((m) => m.startsWith(squareName(square)));
-    setSelection(canMove && square !== selected ? { fen, square } : null);
+    setSelection(canMove && square !== selected ? { position, square } : null);
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -141,10 +150,12 @@ export default function Board({ position, orientation, lastMove, interactive, on
       {pendingPromotion && (
         <div role="group" aria-label="Promote to" onKeyDown={(e) => e.key === 'Escape' && closePromotion(true)}
           onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && closePromotion(false)}
+          // Safari and Firefox on macOS do not focus a clicked button: the blur would close this before the click
+          onMouseDown={(e) => e.preventDefault()}
           className="absolute inset-x-[10%] top-1/2 -translate-y-1/2 flex justify-center gap-2 rounded-xl border border-[#1f3c5c]/40 bg-[#f4ebde] p-3">
           {PROMOTIONS.map((type, i) => (
             <button key={type} type="button" autoFocus={i === 0} aria-label={PIECE_NAMES[type]}
-              onClick={() => { setPromotion(null); onMove(`${pendingPromotion}${type}`); }}
+              onClick={() => promote(pendingPromotion, type)}
               className="h-[13cqw] w-[13cqw] rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] text-[9cqw] leading-none text-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
               <span aria-hidden="true">{GLYPHS[type]}</span>
             </button>

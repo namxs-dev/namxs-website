@@ -254,14 +254,14 @@ export function useChessGame() {
 
   const newGame = (me: Colour = player) => begin(() => client.newGame(), me, true);
 
-  const loadFen = (fen: string) => {
+  const loadFen = (fen: string, me: Colour) => {
     const text = fen.trim();
     if (!looksLikeFen(text)) {
       setMessage(INVALID_FEN);
       announce(INVALID_FEN);
       return;
     }
-    void begin(() => client.setPosition(text), player, false);
+    void begin(() => client.setPosition(text), me, true);
   };
 
   const play = (uci: string) => {
