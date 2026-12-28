@@ -18,6 +18,24 @@
 @theme {
   --font-sans: "Space Mono", monospace;
   --font-mono: "Space Mono", monospace;
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-draw-on: draw-on 400ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes draw-on {
+    from { stroke-dashoffset: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-fade-in: none;
+    --animate-draw-on: none;
+  }
 }
 
 :root {
@@ -61,10 +79,6 @@ body {
   padding: 0;
   overflow: hidden;
   box-sizing: border-box;
-}
-
-body.loading {
-  overflow: hidden !important;
 }
 
 /* Element defaults live in the base layer so Tailwind utilities can override them. */

@@ -1,41 +1,23 @@
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import SnoutMark from './SnoutMark';
 import { tabHash } from '../tabs';
 
-export const TAGLINE = 'Systems software engineer: C++, distributed systems, self-hosted infrastructure';
-
-/** Shared by the hero and the loader so the handoff does not shift. */
-export const TAGLINE_CLASS =
-  'mx-auto -mt-4 max-w-[36ch] sm:max-w-[48ch] text-center text-balance text-sm leading-snug text-[#4b5563]';
+const TAGLINE = 'Systems software engineer: C++, distributed systems, self-hosted infrastructure';
 
 interface BrandHeroProps {
   isHome?: boolean;
 }
 
 export default function BrandHero({ isHome = true }: BrandHeroProps) {
-  const reduced = useReducedMotion();
   return (
     <div className="relative pointer-events-none rounded-[3rem] shrink-0">
       <div className={`flex flex-col items-center justify-center ${
         isHome ? 'pt-8 pb-10 px-4 sm:px-16' : 'pt-1 pb-0 px-8'
       }`}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          {isHome && (
-            <motion.div
-              key="logo"
-              initial={reduced ? false : { opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1, transition: { duration: reduced ? 0 : 0.3 } }}
-              exit={{ opacity: 0, transition: { duration: 0 } }}
-              className="p-1 relative z-10 -mb-8"
-            >
-              <SnoutMark
-                title="namxs logo"
-                strokeWidth={0.47}
-                className="w-32 h-32 select-none text-[#1f3c5c]"
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isHome && (
+          <div className="p-1 relative z-10 -mb-8">
+            <SnoutMark title="namxs logo" strokeWidth={0.47} className="w-32 h-32 select-none text-[#1f3c5c]" />
+          </div>
+        )}
 
         <div className="px-6 pb-2 pt-1 relative z-0">
           <h1 className={`wordmark select-none ${isHome ? '' : '[@media(max-height:499px)]:my-1.5 [@media(max-height:499px)]:text-[28px]'}`}>
@@ -51,7 +33,9 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
           </h1>
         </div>
 
-        {isHome && <p className={TAGLINE_CLASS}>{TAGLINE}</p>}
+        {isHome && (
+          <p className="mx-auto -mt-4 max-w-[36ch] sm:max-w-[48ch] text-center text-balance text-sm leading-snug text-[#4b5563]">{TAGLINE}</p>
+        )}
       </div>
     </div>
   );

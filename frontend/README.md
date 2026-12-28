@@ -7,7 +7,6 @@ Single-page portfolio for namxs. A cream "paper" canvas with a rounded content s
 - React 19 and TypeScript (strict)
 - Vite 8
 - Tailwind CSS v4 (via `@tailwindcss/vite`)
-- framer-motion (opacity and position transitions)
 - lucide-react (icons)
 - Space Mono, self-hosted (`src/assets/fonts`)
 
@@ -35,7 +34,6 @@ src/
   index.css           theme tokens and base typography
   components/
     BrandHero.tsx     logo, wordmark and tagline (the wordmark returns Home)
-    LoadingScreen.tsx short intro that mirrors the hero geometry
     Navigation.tsx    floating bottom dock
     ContentArea.tsx   content for each tab
     SnoutMark.tsx     logo mark (inline SVG)
