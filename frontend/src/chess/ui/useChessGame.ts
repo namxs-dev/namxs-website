@@ -69,7 +69,9 @@ export function resultText(position: Position): string | null {
 /** Why the engine cannot play at all, or null if it can. */
 export function engineProblem(state: BackendState): EngineProblem | null {
   if (state.status === 'unavailable') {
-    return { headline: 'The engine cannot run in this browser.', detail: state.error.message };
+    const unsupported = state.error.code === 'unsupported'; // The one failure a retry cannot fix
+    const headline = unsupported ? 'The engine cannot run in this browser.' : 'The engine could not be loaded.';
+    return { headline, detail: state.error.message };
   }
   if (state.status === 'failed') return { headline: 'The engine stopped.', detail: state.error.message };
   return null;
@@ -291,11 +293,21 @@ export function useChessGame() {
     void run(token, () => engineMove(token, player));
   };
 
+  /** Loads the engine and starts the first game; a failed load can be retried with this. */
+  const start = () => {
+    const token = generation.current;
+    return client.init().then(
+      () => begin(() => client.newGame(), player, true),
+      (error: unknown) => report(error, token),
+    );
+  };
+
   /** Restarts the engine with the same game, or a new game if that fails. */
   const restart = () => {
     if (benching || busyToken.current !== null) return;
-    const { token, startFen, history } = gameRef.current;
+    const { token, position, startFen, history } = gameRef.current;
     setMessage(null);
+    if (!position) return void start();
     void run(token, async () => {
       try {
         await client.init();
@@ -330,16 +342,12 @@ export function useChessGame() {
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
-    const token = generation.current;
-    client.init().then(
-      () => begin(() => client.newGame(), 'w', true),
-      (error: unknown) => report(error, token),
-    );
+    void start();
     return () => {
       dropAll();
       client.dispose();
     };
-    // Start once per mount; begin and report only use the stable client
+    // Start once per mount; start only uses the stable client and the initial player
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client]);
 
