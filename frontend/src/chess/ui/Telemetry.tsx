@@ -103,7 +103,7 @@ export function Telemetry({ line, lines, book, thinking, note }: TelemetryProps)
         )}
       </div>
       {book ? (
-        <p className="m-0 truncate text-sm text-[#1f3c5c]" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
+        <p className="m-0 break-words text-sm text-[#1f3c5c] sm:truncate" title={book.name ?? undefined}>Book move{book.name && ` · ${book.name}`}</p>
       ) : rows.length === 0 ? (
         <p className="m-0 text-sm text-[#4b5563]">No search yet.</p>
       ) : (
@@ -169,7 +169,7 @@ export function MoveList({ startFen, history, opening, fen, pgn, onCopied }: Mov
           The buttons' negative margin keeps the row at the label's height (24px - 2 * 4px). */}
       <div className="mb-2 flex items-center gap-2">
         <p className={`${LABEL} m-0 min-w-0 flex-1 truncate`} title={opening ?? undefined}>
-          Moves{opening && <span className="normal-case tracking-normal"> · {opening}</span>}
+          Moves{opening && <span className="hidden normal-case tracking-normal sm:inline"> · {opening}</span>}
         </p>
         <div className="flex shrink-0 gap-1 -my-1">
           <CopyButton label="FEN" disabled={!fen} text={() => fen ?? ''} onResult={copied('FEN')} />

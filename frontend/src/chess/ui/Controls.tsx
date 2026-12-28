@@ -58,13 +58,16 @@ export default function Controls({ disabled, initialColour, depth, onDepth, onNe
           </select>
         </label>
         {/* aria-disabled, not disabled: these can become unavailable while they hold the focus */}
-        <button type="button" aria-disabled={disabled} onClick={() => { if (!disabled) onNewGame(colour); }} className={BUTTON}>New game</button>
-        <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
-        <button type="button" aria-disabled={!canTakeBack} onClick={() => { if (canTakeBack) onTakeBack(); }} className={BUTTON}>Take back</button>
+        {/* Wrap together, so that no single button is left on its own row */}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" aria-disabled={disabled} onClick={() => { if (!disabled) onNewGame(colour); }} className={BUTTON}>New game</button>
+          <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
+          <button type="button" aria-disabled={!canTakeBack} onClick={() => { if (canTakeBack) onTakeBack(); }} className={BUTTON}>Take back</button>
+        </div>
       </div>
 
       <details className="group">
-      <summary className="flex min-h-6 cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11 text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
+      <summary className="pointer-coarse:-mb-2 flex min-h-6 cursor-pointer list-none items-center gap-2 pointer-coarse:min-h-11 text-xs uppercase tracking-[0.12em] text-[#4b5563] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] [&::-webkit-details-marker]:hidden">
         More options <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
       </summary>
       <fieldset className="m-0 mt-3 grid gap-1 border-0 p-0">
