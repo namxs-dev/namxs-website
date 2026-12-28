@@ -17,6 +17,8 @@ interface ControlsProps {
   onDepth: (depth: number) => void;
   onNewGame: (colour: Colour) => void;
   onFlip: () => void;
+  canTakeBack: boolean;
+  onTakeBack: () => void;
   onLoadFen: (fen: string, colour: Colour) => void;
   children?: ReactNode; // A further section at the end of "More options"
 }
@@ -27,7 +29,7 @@ const SECTION = 'mt-4 border-t border-[#1f3c5c]/15 pt-3';
 
 const DEPTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, onLoadFen, children }: ControlsProps) {
+export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, canTakeBack, onTakeBack, onLoadFen, children }: ControlsProps) {
   const [colour, setColour] = useState<Colour>('w');
   const [fen, setFen] = useState('');
 
@@ -56,6 +58,7 @@ export default function Controls({ disabled, depth, onDepth, onNewGame, onFlip, 
         </label>
         <button type="button" disabled={disabled} onClick={() => onNewGame(colour)} className={BUTTON}>New game</button>
         <button type="button" onClick={onFlip} className={BUTTON}>Flip board</button>
+        <button type="button" disabled={!canTakeBack} onClick={onTakeBack} className={BUTTON}>Take back</button>
       </div>
 
       <details className="group">

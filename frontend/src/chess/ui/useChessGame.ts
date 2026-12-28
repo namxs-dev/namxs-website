@@ -10,6 +10,7 @@ import type { Colour } from './fen';
 import { paceDelay } from './pace';
 import { pvToSan } from './pv';
 import { appendLine } from './searchLog';
+import { pliesToTakeBack } from './takeBack';
 import { useBenchmark } from './useBenchmark';
 
 export const SEARCH_TIME_MS = 3000;
@@ -287,6 +288,25 @@ export function useChessGame() {
     });
   };
 
+  /** Back to the player's previous turn, also after the game has ended. */
+  const takeBack = () => {
+    const { token, startFen, history } = gameRef.current;
+    if (benching || busyToken.current !== null || token !== generation.current) return;
+    const drop = pliesToTakeBack(history.length, sideToMove(startFen), player);
+    if (drop === 0 || client.getState().status !== 'ready') return;
+    const kept = history.slice(0, -drop);
+    void run(token, async () => {
+      const position = await client.setPosition(startFen, kept.map((m) => m.uci));
+      if (token !== generation.current) return;
+      setGame({ ...gameRef.current, position, history: kept });
+      setMessage(null);
+      setLine(null);
+      setLines([]);
+      setBook(null);
+      announce('Move taken back.');
+    });
+  };
+
   /** After a failed or timed-out search on the engine's turn. */
   const retryEngineMove = () => {
     const { token } = gameRef.current;
@@ -341,6 +361,10 @@ export function useChessGame() {
   // From the start position only; keeps the last known name once the game leaves the book
   const opening = game.startFen === START_FEN ? openingName(game.history.map((m) => m.uci)) : null;
 
+  const canTakeBack =
+    engine.status === 'ready' && !busy && !benching &&
+    pliesToTakeBack(game.history.length, sideToMove(game.startFen), player) > 0;
+
   const flip = () => setOrientation((o) => (o === 'w' ? 'b' : 'w'));
 
   useEffect(() => {
@@ -356,6 +380,6 @@ export function useChessGame() {
   return {
     engine, game, player, orientation, depth, setDepth, line, lines, book, opening, message, announcement, busy, problem, stalled,
     engineTurn, bench, benching,
-    newGame, loadFen, play, retryEngineMove, restart, flip, announce,
+    canTakeBack, newGame, loadFen, play, takeBack, retryEngineMove, restart, flip, announce,
   };
 }

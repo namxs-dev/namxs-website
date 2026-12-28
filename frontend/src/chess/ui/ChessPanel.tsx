@@ -123,6 +123,8 @@ export default function ChessPanel({ benchRequested = false, onBenchShown }: Che
           onDepth={chess.setDepth}
           onNewGame={chess.newGame}
           onFlip={chess.flip}
+          canTakeBack={chess.canTakeBack}
+          onTakeBack={chess.takeBack}
           onLoadFen={chess.loadFen}
         >
           <Benchmark state={bench.state} blocked={benchBlocked} onRun={bench.run} onCancel={bench.cancel} headingRef={benchHeading} />
