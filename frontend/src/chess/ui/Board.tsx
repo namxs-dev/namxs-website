@@ -3,16 +3,8 @@ import type { KeyboardEvent } from 'react';
 import type { Position } from '../protocol';
 import { COLOUR_NAMES, PIECE_NAMES, parseBoard, sideToMove, squareIndex, squareName } from './fen';
 import type { Colour, PieceType } from './fen';
+import { PieceIcon } from './Piece';
 
-// U+FE0E asks for the text glyph, not an emoji
-const GLYPHS: Record<PieceType, string> = {
-  k: '♚︎',
-  q: '♛︎',
-  r: '♜︎',
-  b: '♝︎',
-  n: '♞︎',
-  p: '♟︎',
-};
 const PROMOTIONS: PieceType[] = ['q', 'r', 'b', 'n'];
 
 interface BoardProps {
@@ -130,13 +122,9 @@ export default function Board({ position, orientation, lastMove, interactive, on
                     aria-label={describe(square)}
                     onClick={() => { setFocus(index); choose(square); }}
                     onKeyDown={(e) => onKeyDown(e, index)}
-                    className={`relative flex h-full w-full items-center justify-center leading-none text-[9cqw] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
+                    className={`relative flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_3px_#1f3c5c,inset_0_0_0_5px_#f9f4e8] ${tint}`}
                   >
-                    {piece && (
-                      <span aria-hidden="true" className={piece.colour === 'w' ? 'text-[#fffdf6] [-webkit-text-stroke:1px_#1f3c5c] [paint-order:stroke_fill]' : 'text-[#1f3c5c]'}>
-                        {GLYPHS[piece.type]}
-                      </span>
-                    )}
+                    {piece && <PieceIcon type={piece.type} colour={piece.colour} className="h-[78%] w-[78%]" />}
                     {targets.has(square) && (
                       <span aria-hidden="true" className={`absolute rounded-full ${piece ? 'inset-[6%] border-[0.7cqw] border-[#1f3c5c]/75' : 'h-[3cqw] w-[3cqw] bg-[#1f3c5c]/75'}`} />
                     )}
@@ -156,8 +144,8 @@ export default function Board({ position, orientation, lastMove, interactive, on
           {PROMOTIONS.map((type, i) => (
             <button key={type} type="button" autoFocus={i === 0} aria-label={PIECE_NAMES[type]}
               onClick={() => promote(pendingPromotion, type)}
-              className="h-[13cqw] w-[13cqw] rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] text-[9cqw] leading-none text-[#1f3c5c] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
-              <span aria-hidden="true">{GLYPHS[type]}</span>
+              className="flex h-[13cqw] w-[13cqw] items-center justify-center rounded-lg border border-[#1f3c5c]/30 bg-[#f9f4e8] focus-visible:outline-2 focus-visible:outline-[#1f3c5c]">
+              <PieceIcon type={type} colour={toMove} className="h-[78%] w-[78%]" />
             </button>
           ))}
         </div>
