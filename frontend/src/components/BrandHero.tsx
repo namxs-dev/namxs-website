@@ -43,7 +43,7 @@ export default function BrandHero({ isHome = true }: BrandHeroProps) {
             <p className="m-0 mt-3 text-center text-xs tabular-nums text-[#4b5563] [@media(max-height:499px)]:hidden">
               {EDUCATION.course}, {EDUCATION.school}, {EDUCATION.dates}
             </p>
-            <div className="mt-7 mb-4 flex flex-col gap-3 sm:flex-row [@media(max-height:499px)]:mt-3 [@media(max-height:399px)]:hidden">
+            <div className="mt-7 mb-4 flex flex-col gap-3 sm:flex-row [@media(max-height:499px)]:mt-3 [@media(max-height:339px)]:hidden">
               <a href={tabHash('projects')} className={`${ACTION} bg-[#1f3c5c] text-[#f9f4e8] hover:bg-[#2b4d73]`}>View projects</a>
               <a href={tabHash('chess')} className={`${ACTION} text-[#1f3c5c] hover:bg-[#1f3c5c]/5`}>Play my chess engine</a>
             </div>

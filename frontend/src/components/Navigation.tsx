@@ -43,7 +43,7 @@ export default function Navigation({ activeTab }: NavigationProps) {
             onPointerLeave={() => setHoverTab(null)}
             onFocus={(e) => e.currentTarget.matches(':focus-visible') && setFocusTab(tab.id)}
             onBlur={() => setFocusTab(null)}
-            className={`relative flex items-center justify-center rounded-full transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] ${isActive
+            className={`relative flex items-center justify-center rounded-2xl sm:rounded-full transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f3c5c] ${isActive
               ? 'bg-[#1f3c5c] text-[#f9f4e8]'
               : 'bg-transparent text-[#1f3c5c] hover:bg-black/5'
               }`}
