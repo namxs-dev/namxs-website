@@ -3,14 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/src/assets/fonts/space-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/src/assets/fonts/space-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="namxs: systems software engineer focused on low-level performance, distributed systems and self-hosted infrastructure." />
+    <meta name="theme-color" content="#f9f4e8" />
     <title>namxs · Systems software engineer</title>
+    <meta name="description" content="namxs: systems software engineer focused on low-level performance, distributed systems and self-hosted infrastructure. Play a C++ chess engine in your browser." />
+    <!-- __SITE_URL__ is filled in by vite.config.ts: link previews need absolute URLs -->
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:title" content="namxs · Systems software engineer" />
+    <meta property="og:description" content="C++, distributed systems, self-hosted infrastructure. Play my C++ chess engine in your browser." />
+    <meta property="og:image" content="__SITE_URL__/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="namxs: systems software engineer. C++, distributed systems, self-hosted infrastructure." />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>namxs</h1>
+      <p>Systems software engineer: C++, distributed systems, self-hosted infrastructure.</p>
+      <p>This site needs JavaScript. My work is also on <a href="https://github.com/namxs-dev">GitHub</a>.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
