@@ -9,6 +9,11 @@ const FADE_MS = 150; // Matches --animate-fade-in in index.css
 const SLIDE_MS = 500;
 
 function App() {
+  // The first two also measure real rendered heights before the first paint
+  const brandHeroRef = useRef<HTMLDivElement>(null);
+  const navRef       = useRef<HTMLDivElement>(null);
+  const sheetRef     = useRef<HTMLDivElement>(null);
+  const heroHadFocus = useRef(false); // When the last tab change began
   // `leaving` is the tab whose sheet still fades out after Home was opened
   const [view, setView] = useState<{ tab: TabId; leaving: TabId | null }>(() => ({ tab: tabFromHash(location.hash), leaving: null }));
   // From the benchmark link until the Chess tab has shown its benchmark
@@ -23,6 +28,7 @@ function App() {
     };
     const follow = () => {
       const tab = tabFromHash(location.hash);
+      heroHadFocus.current = brandHeroRef.current?.contains(document.activeElement) ?? false;
       setView((v) => ({ tab, leaving: tab === 'home' && v.tab !== 'home' ? v.tab : null }));
       setBenchRequested(location.hash === BENCH_HASH);
       settleBenchHash();
@@ -47,11 +53,13 @@ function App() {
 
   useEffect(() => {
     document.title = pageTitle(view.tab);
+    // The hero's links go away with the tab change; without this, keyboard focus goes with them
+    if (!heroHadFocus.current) return;
+    heroHadFocus.current = false;
+    const next = view.tab === 'home' ? navRef.current?.querySelector<HTMLElement>('[aria-current]') : sheetRef.current?.querySelector<HTMLElement>('[role=region]');
+    next?.focus({ preventScroll: true });
   }, [view.tab]);
 
-  // Refs to measure real rendered heights before the first paint
-  const brandHeroRef = useRef<HTMLDivElement>(null);
-  const navRef       = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ vw: 1280, vh: 800, heroH: 180, navH: 60 });
 
   useLayoutEffect(() => {
@@ -98,6 +106,10 @@ function App() {
 
   const sheetMaxH = Math.max(0, vh - contentTop - contentBottom);
 
+  // On the way Home the hero grows; the sheet fades out where it was
+  const [sheet, setSheet] = useState({ top: contentTop, height: sheetMaxH });
+  if (!isHome && (sheet.top !== contentTop || sheet.height !== sheetMaxH)) setSheet({ top: contentTop, height: sheetMaxH });
+
   return (
     <div className="relative w-full h-[100dvh] bg-[#f9f4e8] overflow-hidden text-[#1f3c5c] font-sans">
       <main>
@@ -117,8 +129,9 @@ function App() {
             leaving Home; between tabs only its inner content fades in. */}
         {sheetTab && sheetTab !== 'home' && (
           <div
+            ref={sheetRef}
             className={`fixed z-10 left-1/2 -translate-x-1/2 w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] max-w-5xl flex flex-col overflow-hidden bg-[#f9f4e8] border border-[#1f3c5c]/20 shadow-[0_8px_28px_rgba(31,60,92,0.10)] animate-fade-in transition-opacity duration-150 motion-reduce:transition-none ${short ? 'rounded-[1.75rem]' : 'rounded-[2rem] sm:rounded-[3rem]'} ${isHome ? 'opacity-0 pointer-events-none' : ''}`}
-            style={{ top: contentTop, height: sheetMaxH }}
+            style={sheet}
           >
             <div key={sheetTab} className="flex min-h-0 flex-1 flex-col animate-fade-in">
               <ContentArea activeTab={sheetTab} benchRequested={benchRequested} onBenchShown={() => setBenchRequested(false)} />
