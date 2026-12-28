@@ -1,5 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @import "tailwindcss";
+
+/* Space Mono, Latin only; index.html preloads both files */
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/space-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/space-mono-latin-700-normal.woff2") format("woff2");
+}
 
 @theme {
   --font-sans: "Space Mono", monospace;
@@ -9,20 +23,10 @@
 :root {
   /* Colors */
   --bg: #f9f4e8;          /* page background */
-  --surface: #f4ebde;     /* functional surfaces */
   --text: #1f3c5c;        /* main text */
-  --text-soft: #4b5563;   /* softer text */
-  --accent: #6384a2;      /* accent color */
-  --border: #1f3c5c;      /* outline/borders */
 
   /* Derived Colors */
   --text-h: var(--text);
-  --accent-bg: rgba(99, 132, 162, 0.1);
-  --accent-border: rgba(99, 132, 162, 0.5);
-  --social-bg: rgba(244, 235, 222, 0.7);
-  --shadow:
-    rgba(0, 0, 0, 0.06) 0 10px 15px -3px,
-    rgba(0, 0, 0, 0.03) 0 4px 6px -2px;
 
   /* Fonts */
   --sans: "Space Mono", monospace;

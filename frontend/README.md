@@ -9,11 +9,11 @@ Single-page portfolio for namxs. A cream "paper" canvas with a rounded content s
 - Tailwind CSS v4 (via `@tailwindcss/vite`)
 - framer-motion (opacity and position transitions)
 - lucide-react (icons)
-- Space Mono, loaded from Google Fonts
+- Space Mono, self-hosted (`src/assets/fonts`)
 
 ## Requirements
 
-Node.js 20 or newer.
+Node.js 22.12 or newer.
 
 ## Scripts
 
